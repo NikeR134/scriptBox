@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Касание и взаимодействия — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Как игрок взаимодействует с объектом</h1>
+        <p class="guide-lead">Скрипт может заметить, что игрок коснулся детали, щёлкнул по ней или подошёл к ней и нажал кнопку.</p>
+        <h2>Три способа</h2>
+        <ul>
+          <li><span class="guide-term">Touched</span> — событие касания. Подходит для монет, опасных блоков и площадок. У детали должно быть включено <span class="guide-term">CanTouch</span>.</li>
+          <li><span class="guide-term">ClickDetector</span> — позволяет щёлкнуть мышью по объекту. Добавь его внутрь детали вместе со скриптом.</li>
+          <li><span class="guide-term">ProximityPrompt</span> — показывает подсказку вроде «Нажми E», когда игрок подходит близко. Добавь его внутрь детали.</li>
+        </ul>
+        <h2>Пример: монета при касании</h2>
+        <ol>
+          <li>Создай деталь-монету и помести её на карту.</li>
+          <li>Оставь <span class="guide-term">CanTouch</span> включённым, чтобы игра замечала касание.</li>
+          <li>Добавь внутрь монеты обычный Script.</li>
+          <li>Вставь код подбора. Скрипт проверит, что коснулся персонаж, а затем уберёт монету.</li>
+        </ol>
+        <pre class="guide-example">part.Touched:Connect(function(hit)
+    print("Что-то коснулось детали")
+end)</pre>
+        <p class="guide-callout">Одна нога персонажа может коснуться детали несколько раз подряд. Поэтому в скриптах подбора часто есть защита, чтобы монета не засчиталась много раз.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
