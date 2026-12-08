@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Куда класть скрипты — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Куда положить скрипт</h1>
+        <p class="guide-lead">Скрипт — это набор команд для игры. Важно положить его в подходящее место: одни команды выполняет сервер игры, другие — только компьютер конкретного игрока.</p>
+        <div class="guide-box"><span class="guide-term">Explorer</span> показывает дерево объектов игры. Перетащи скрипт на нужный объект в этом окне или щёлкни по объекту правой кнопкой и выбери Insert Object.</div>
+        <h2>Два вида скриптов</h2>
+        <ul>
+          <li><span class="guide-term">Script</span> выполняется на сервере. Им обычно собирают монеты, меняют здоровье, открывают двери и создают общий счёт.</li>
+          <li><span class="guide-term">LocalScript</span> выполняется для одного игрока. Он подходит для кнопок на экране, камеры и нажатий клавиш.</li>
+        </ul>
+        <h2>Частые места</h2>
+        <ul>
+          <li><span class="guide-term">Workspace</span> — детали и объекты, которые стоят на карте.</li>
+          <li><span class="guide-term">ServerScriptService</span> — место для серверных правил игры.</li>
+          <li><span class="guide-term">StarterPlayer → StarterPlayerScripts</span> — LocalScript, который запускается у игрока.</li>
+          <li><span class="guide-term">StarterGui</span> — здесь создают экранный интерфейс игры.</li>
+        </ul>
+        <h2>Пример: скрипт внутри монеты</h2>
+        <ol>
+          <li>Выбери монету в Explorer.</li>
+          <li>Нажми на плюсик рядом с её именем.</li>
+          <li>Найди <span class="guide-term">Script</span> в списке и добавь его внутрь монеты.</li>
+          <li>Открой Script, удали текст-пример и вставь код из каталога.</li>
+        </ol>
+        <p class="guide-callout">Если код не запускается, сначала проверь тип скрипта и место, куда ты его положил. В карточке каталога это место написано внизу.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
