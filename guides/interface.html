@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Интерфейс игры — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Текст и кнопки на экране</h1>
+        <p class="guide-lead">Интерфейс — это надписи, счётчики и кнопки, которые игрок видит поверх игры.</p>
+        <h2>Из чего состоит интерфейс</h2>
+        <ul>
+          <li><span class="guide-term">ScreenGui</span> — папка-контейнер для элементов экрана.</li>
+          <li><span class="guide-term">TextLabel</span> — надпись. Она подходит для счёта, таймера и подсказок.</li>
+          <li><span class="guide-term">TextButton</span> — кнопка с текстом, которую игрок может нажать.</li>
+          <li><span class="guide-term">Frame</span> — панель, в которой можно расположить другие элементы.</li>
+        </ul>
+        <h2>Как сделать надпись со счётом</h2>
+        <ol>
+          <li>В Explorer найди <span class="guide-term">StarterGui</span>.</li>
+          <li>Добавь внутрь ScreenGui, а в него — TextLabel.</li>
+          <li>Измени свойства TextLabel, например Text, Size и Position, чтобы надпись была заметна.</li>
+          <li>Добавь внутрь TextLabel объект LocalScript и вставь код счётчика из каталога.</li>
+        </ol>
+        <p>StarterGui — заготовка: Roblox показывает её интерфейс игроку, когда начинается игра.</p>
+        <p class="guide-callout">Если TextLabel пустой, проверь, что LocalScript лежит внутри него и что имя значения счёта совпадает со скриптом.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
