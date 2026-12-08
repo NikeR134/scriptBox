@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Счёт и leaderstats — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Монеты и таблица счёта</h1>
+        <p class="guide-lead">leaderstats — специальная папка с числами игрока. Roblox показывает её значения в таблице игроков, которая открывается во время игры.</p>
+        <div class="guide-box">Например, в папке игрока может лежать число <span class="guide-term">Coins</span> — сколько монет он собрал — или <span class="guide-term">Wins</span> — сколько раз победил.</div>
+        <h2>Что означают слова</h2>
+        <ul>
+          <li><span class="guide-term">leaderstats</span> — папка внутри игрока. Имя нужно написать именно маленькими буквами.</li>
+          <li><span class="guide-term">IntValue</span> — объект, который хранит целое число: например, 0, 5 или 100.</li>
+          <li><span class="guide-term">Coins</span>, <span class="guide-term">Wins</span>, <span class="guide-term">Lives</span> — имена чисел. Их можно выбрать самому, но одинаковое имя нужно использовать во всех связанных скриптах.</li>
+        </ul>
+        <h2>Как сделать счёт Coins</h2>
+        <ol>
+          <li>В Explorer найди <span class="guide-term">ServerScriptService</span>.</li>
+          <li>Добавь туда обычный Script и вставь код «Счёт Coins в списке игроков».</li>
+          <li>Запусти игру кнопкой Play. В списке игроков появится столбец Coins.</li>
+          <li>Чтобы монета увеличивала счёт, положи в неё скрипт подбора и проверь, что он тоже ищет число с именем Coins.</li>
+        </ol>
+        <pre class="guide-example">player
+└── leaderstats
+    └── Coins (число)</pre>
+        <p class="guide-callout">Если счёт не появился, проверь написание имени leaderstats. Если монета не начисляет очко, сравни имя Coins в обоих скриптах.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
