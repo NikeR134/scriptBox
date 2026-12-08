@@ -1,0 +1,992 @@
+const categories = [
+  { id: "all", name: "Все скрипты", icon: "⌘" },
+  { id: "character", name: "Движение персонажа", icon: "↗" },
+  { id: "objects", name: "Движение объектов", icon: "⬡" },
+  { id: "ui", name: "Интерфейс", icon: "▤" },
+  { id: "interaction", name: "Взаимодействие", icon: "◎" },
+  { id: "gameplay", name: "Игровая логика", icon: "✦" },
+];
+
+const scripts = [
+  {
+    id: "speed-pad", category: "character", title: "Площадка ускоряет игрока",
+    description: "Когда персонаж наступает на площадку, его скорость временно увеличивается, а потом возвращается к прежней.",
+    tags: ["скорость", "площадка", "касание", "WalkSpeed", "персонаж"], placement: "Script внутри площадки",
+    setup: "Создай Part, включи Anchored и положи в него обычный Script.", difficulty: "Начальный",
+    code: String.raw`local pad = script.Parent
+local busy = {}
+
+pad.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or busy[character] then return end
+
+    busy[character] = true
+    local oldSpeed = humanoid.WalkSpeed
+    humanoid.WalkSpeed = 28
+    task.wait(3)
+
+    if humanoid.Parent then
+        humanoid.WalkSpeed = oldSpeed
+    end
+    busy[character] = nil
+end)`,
+  },
+  {
+    id: "jump-pad", category: "character", title: "Площадка подбрасывает вверх",
+    description: "Пружинная площадка на время даёт персонажу более высокий прыжок.",
+    tags: ["прыжок", "JumpPower", "пружина", "касание"], placement: "Script внутри площадки",
+    setup: "Создай Part и добавь в него обычный Script. В примере меняется JumpPower.", difficulty: "Начальный",
+    code: String.raw`local pad = script.Parent
+local busy = {}
+
+pad.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or busy[character] then return end
+
+    busy[character] = true
+    local oldPower = humanoid.JumpPower
+    humanoid.JumpPower = 90
+    task.wait(2)
+
+    if humanoid.Parent then
+        humanoid.JumpPower = oldPower
+    end
+    busy[character] = nil
+end)`,
+  },
+  {
+    id: "moving-platform", category: "objects", title: "Платформа ездит туда и обратно",
+    description: "Двигает закреплённую платформу между двумя точками и плавно возвращает её назад.",
+    tags: ["движение", "платформа", "TweenService", "объект"], placement: "Script внутри платформы",
+    setup: "Создай Part и включи Anchored. Направление и расстояние поменяй в Vector3.", difficulty: "Начальный",
+    code: String.raw`local TweenService = game:GetService("TweenService")
+local platform = script.Parent
+local startPosition = platform.Position
+
+local move = TweenService:Create(
+    platform,
+    TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+    { Position = startPosition + Vector3.new(0, 0, 12) }
+)
+
+move:Play()`,
+  },
+  {
+    id: "sliding-block", category: "objects", title: "Объект плавно скользит",
+    description: "Перемещает дверь или блок вперёд и назад. Удобно для подвижного препятствия.",
+    tags: ["движение", "дверь", "TweenService", "препятствие"], placement: "Script внутри закреплённого Part",
+    setup: "Закрепи деталь через Anchored. Значение 8 задаёт длину пути.", difficulty: "Начальный",
+    code: String.raw`local TweenService = game:GetService("TweenService")
+local object = script.Parent
+local start = object.CFrame
+local finish = start * CFrame.new(0, 0, 8)
+
+local slide = TweenService:Create(
+    object,
+    TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+    { CFrame = finish }
+)
+
+slide:Play()`,
+  },
+  {
+    id: "coin-label", category: "ui", title: "Счётчик монет на экране",
+    description: "Показывает число Coins в TextLabel и обновляет надпись, когда счёт меняется.",
+    tags: ["интерфейс", "UI", "монеты", "TextLabel", "счётчик"], placement: "LocalScript внутри TextLabel",
+    setup: "В StarterGui создай ScreenGui, внутри него TextLabel, а в TextLabel положи LocalScript. Нужен leaderstats с IntValue Coins.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local label = script.Parent
+
+local leaderstats = player:WaitForChild("leaderstats")
+local coins = leaderstats:WaitForChild("Coins")
+
+local function updateLabel()
+    label.Text = "Монеты: " .. coins.Value
+end
+
+updateLabel()
+coins:GetPropertyChangedSignal("Value"):Connect(updateLabel)`,
+  },
+  {
+    id: "coin-pickup", category: "interaction", title: "Подобрать монету и получить очко",
+    description: "При касании персонажем монета исчезает, а к счёту игрока прибавляется 1.",
+    tags: ["монета", "сбор", "касание", "Touched", "очки", "Coins"], placement: "Script внутри монеты",
+    setup: "Создай жёлтый Part, включи Anchored, выключи CanCollide и оставь CanTouch включённым. Нужен leaderstats с Coins.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+local coin = script.Parent
+local collected = false
+
+coin.Touched:Connect(function(hit)
+    if collected then return end
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character then return end
+    if not character:FindFirstChildOfClass("Humanoid") then return end
+
+    local player = Players:GetPlayerFromCharacter(character)
+    if not player then return end
+    collected = true
+
+    local coins = player:WaitForChild("leaderstats"):WaitForChild("Coins")
+    coins.Value = coins.Value + 1
+    coin:Destroy()
+end)`,
+  },
+  {
+    id: "door-button", category: "interaction", title: "Кнопка открывает и закрывает дверь",
+    description: "Игрок нажимает кнопку, и дверь меняет прозрачность и пропускает персонажа.",
+    tags: ["дверь", "кнопка", "ClickDetector", "нажатие", "взаимодействие"], placement: "Script внутри кнопки",
+    setup: "Положи ClickDetector и Script внутрь кнопки. Назови дверь Door и оставь её в Workspace.", difficulty: "Начальный",
+    code: String.raw`local button = script.Parent
+local detector = button:WaitForChild("ClickDetector")
+local door = workspace:WaitForChild("Door")
+local isOpen = false
+
+detector.MouseClick:Connect(function()
+    isOpen = not isOpen
+    if isOpen then
+        door.CanCollide = false
+        door.Transparency = 0.6
+    else
+        door.CanCollide = true
+        door.Transparency = 0
+    end
+end)`,
+  },
+  {
+    id: "leaderstats", category: "gameplay", title: "Счёт Coins в списке игроков",
+    description: "Создаёт для каждого игрока значение Coins, которое видно в стандартном списке игроков.",
+    tags: ["монеты", "очки", "leaderstats", "счёт", "игрок"], placement: "Script в ServerScriptService",
+    setup: "В ServerScriptService добавь обычный Script и вставь код. Имя leaderstats важно писать строчными буквами.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+
+local function setupPlayer(player)
+    local leaderstats = Instance.new("Folder")
+    leaderstats.Name = "leaderstats"
+    leaderstats.Parent = player
+
+    local coins = Instance.new("IntValue")
+    coins.Name = "Coins"
+    coins.Value = 0
+    coins.Parent = leaderstats
+end
+
+Players.PlayerAdded:Connect(setupPlayer)`,
+  },
+  {
+    id: "death-floor", category: "gameplay", title: "Умереть при падении за карту",
+    description: "Большая невидимая зона под трассой убивает персонажа. Roblox затем возрождает его у SpawnLocation.",
+    tags: ["падение", "смерть", "лава", "Humanoid", "SpawnLocation", "паркур"], placement: "Script внутри нижней зоны",
+    setup: "Создай большой Part ниже трассы. Включи Anchored, выключи CanCollide, оставь CanTouch включённым. Для проверки оставь Transparency = 0.5.", difficulty: "Начальный",
+    code: String.raw`local floor = script.Parent
+
+floor.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character then return end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        humanoid.Health = 0
+    end
+end)`,
+  },
+  {
+    id: "checkpoint", category: "gameplay", title: "Точка возрождения-чекпоинт",
+    description: "Когда игрок касается SpawnLocation-чекпоинта, он будет появляться у этой точки после смерти.",
+    tags: ["чекпоинт", "возрождение", "SpawnLocation", "падение", "паркур"], placement: "Script внутри SpawnLocation",
+    setup: "Создай SpawnLocation в Workspace, включи Neutral и Enabled. Положи в неё Script. Для точного результата отключи или убери другие SpawnLocation.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+local checkpoint = script.Parent
+
+checkpoint.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character then return end
+    if not character:FindFirstChildOfClass("Humanoid") then return end
+
+    local player = Players:GetPlayerFromCharacter(character)
+    if player then
+        player.RespawnLocation = checkpoint
+    end
+end)`,
+  },
+];
+
+scripts.push(
+  {
+    id: "sprint-key", category: "character", title: "Бег на клавишу Shift",
+    description: "Удерживай Shift, чтобы бежать быстрее. Когда клавишу отпустили, скорость вернётся.",
+    tags: ["бег", "спринт", "Shift", "клавиатура", "скорость"], placement: "LocalScript в StarterPlayerScripts",
+    setup: "Добавь LocalScript в StarterPlayer → StarterPlayerScripts.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+local normalSpeed = 16
+local sprintSpeed = 26
+local humanoid
+
+local function onCharacter(character)
+    humanoid = character:WaitForChild("Humanoid")
+end
+
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then onCharacter(player.Character) end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if not processed and input.KeyCode == Enum.KeyCode.LeftShift and humanoid then
+        humanoid.WalkSpeed = sprintSpeed
+    end
+end)
+UserInputService.InputEnded:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.LeftShift and humanoid then
+        humanoid.WalkSpeed = normalSpeed
+    end
+end)`,
+  },
+  {
+    id: "heal-pad", category: "character", title: "Лечебная площадка",
+    description: "Восстанавливает 25 здоровья, когда игрок касается площадки.",
+    tags: ["здоровье", "лечение", "касание", "площадка"], placement: "Script внутри площадки",
+    setup: "Создай Part и положи внутрь обычный Script.", difficulty: "Начальный",
+    code: String.raw`local pad = script.Parent
+local busy = {}
+
+pad.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or busy[character] then return end
+
+    busy[character] = true
+    humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + 25)
+    task.wait(1)
+    busy[character] = nil
+end)`,
+  },
+  {
+    id: "slow-pad", category: "character", title: "Липкая площадка замедляет",
+    description: "На несколько секунд снижает скорость персонажа, который наступил на неё.",
+    tags: ["замедление", "скорость", "касание", "ловушка"], placement: "Script внутри площадки",
+    setup: "Создай Part и добавь обычный Script.", difficulty: "Начальный",
+    code: String.raw`local pad = script.Parent
+local busy = {}
+
+pad.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or busy[character] then return end
+
+    busy[character] = true
+    local oldSpeed = humanoid.WalkSpeed
+    humanoid.WalkSpeed = 6
+    task.wait(3)
+    if humanoid.Parent then humanoid.WalkSpeed = oldSpeed end
+    busy[character] = nil
+end)`,
+  },
+  {
+    id: "teleport-pad", category: "character", title: "Телепорт между двумя площадками",
+    description: "Переносит персонажа к детали Destination, когда он касается телепорта.",
+    tags: ["телепорт", "перемещение", "касание", "Destination"], placement: "Script внутри первой площадки",
+    setup: "Создай Part с именем Destination в Workspace и положи Script в телепортирующую площадку.", difficulty: "Начальный",
+    code: String.raw`local pad = script.Parent
+local destination = workspace:WaitForChild("Destination")
+local busy = {}
+
+pad.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or busy[character] then return end
+
+    busy[character] = true
+    character:PivotTo(destination.CFrame + Vector3.new(0, 3, 0))
+    task.wait(1)
+    busy[character] = nil
+end)`,
+  },
+  {
+    id: "rotating-part", category: "objects", title: "Платформа плавно вращается",
+    description: "Вращает закреплённый объект вокруг вертикальной оси.",
+    tags: ["вращение", "платформа", "RunService", "объект"], placement: "Script внутри Part",
+    setup: "Включи у детали Anchored и положи в неё обычный Script.", difficulty: "Средний",
+    code: String.raw`local RunService = game:GetService("RunService")
+local part = script.Parent
+local speed = math.rad(45)
+
+RunService.Heartbeat:Connect(function(deltaTime)
+    part.CFrame = part.CFrame * CFrame.Angles(0, speed * deltaTime, 0)
+end)`,
+  },
+  {
+    id: "vanish-platform", category: "objects", title: "Платформа исчезает и возвращается",
+    description: "После касания становится прозрачной, а через три секунды появляется снова.",
+    tags: ["платформа", "исчезает", "возвращается", "касание", "паркур"], placement: "Script внутри платформы",
+    setup: "Создай Part и добавь обычный Script.", difficulty: "Начальный",
+    code: String.raw`local platform = script.Parent
+local busy = false
+
+platform.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character or not character:FindFirstChildOfClass("Humanoid") or busy then return end
+
+    busy = true
+    task.wait(0.5)
+    platform.Transparency = 1
+    platform.CanCollide = false
+    task.wait(3)
+    platform.Transparency = 0
+    platform.CanCollide = true
+    busy = false
+end)`,
+  },
+  {
+    id: "color-cycle", category: "objects", title: "Деталь меняет цвета",
+    description: "По очереди перекрашивает объект в несколько ярких цветов.",
+    tags: ["цвет", "эффект", "объект", "цикл"], placement: "Script внутри детали",
+    setup: "Положи обычный Script внутрь Part.", difficulty: "Начальный",
+    code: String.raw`local part = script.Parent
+local colors = {
+    Color3.fromRGB(255, 90, 90),
+    Color3.fromRGB(255, 210, 70),
+    Color3.fromRGB(90, 210, 170),
+    Color3.fromRGB(100, 150, 255),
+}
+local index = 1
+
+while true do
+    part.Color = colors[index]
+    index = index % #colors + 1
+    task.wait(1)
+end`,
+  },
+  {
+    id: "falling-platform", category: "objects", title: "Платформа падает после шага",
+    description: "Делает паузу после касания, затем отпускает платформу и возвращает её на место.",
+    tags: ["падающая платформа", "паркур", "физика", "касание"], placement: "Script внутри платформы",
+    setup: "Создай Part, включи Anchored и CanCollide, затем добавь Script.", difficulty: "Начальный",
+    code: String.raw`local platform = script.Parent
+local startPosition = platform.Position
+local busy = false
+
+platform.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character or not character:FindFirstChildOfClass("Humanoid") or busy then return end
+
+    busy = true
+    task.wait(0.5)
+    platform.Anchored = false
+    task.wait(3)
+    platform.Anchored = true
+    platform.AssemblyLinearVelocity = Vector3.zero
+    platform.AssemblyAngularVelocity = Vector3.zero
+    platform.Position = startPosition
+    busy = false
+end)`,
+  },
+  {
+    id: "coin-screen", category: "ui", title: "Показать сообщение на экране",
+    description: "При запуске игры выводит короткую подсказку в TextLabel интерфейса.",
+    tags: ["интерфейс", "UI", "TextLabel", "сообщение", "подсказка"], placement: "LocalScript внутри TextLabel",
+    setup: "Создай ScreenGui в StarterGui, добавь TextLabel и положи в него LocalScript.", difficulty: "Начальный",
+    code: String.raw`local label = script.Parent
+
+label.Text = "Собери монеты и дойди до финиша!"
+label.TextScaled = true
+label.Visible = true`,
+  },
+  {
+    id: "countdown-label", category: "ui", title: "Таймер обратного отсчёта",
+    description: "Показывает секунды в текстовой метке и сообщает, когда время закончилось.",
+    tags: ["интерфейс", "UI", "таймер", "секунды", "TextLabel"], placement: "LocalScript внутри TextLabel",
+    setup: "Создай TextLabel в StarterGui и положи внутрь LocalScript.", difficulty: "Начальный",
+    code: String.raw`local label = script.Parent
+local seconds = 30
+
+while seconds >= 0 do
+    label.Text = "Время: " .. seconds
+    task.wait(1)
+    seconds = seconds - 1
+end
+
+label.Text = "Время вышло!"`,
+  },
+  {
+    id: "proximity-door", category: "interaction", title: "Дверь открывается рядом с игроком",
+    description: "Показывает подсказку E и открывает дверь, когда игрок нажимает клавишу рядом.",
+    tags: ["дверь", "ProximityPrompt", "клавиша E", "взаимодействие"], placement: "Script внутри двери",
+    setup: "Добавь ProximityPrompt внутрь детали двери. Закрепи дверь через Anchored.", difficulty: "Начальный",
+    code: String.raw`local door = script.Parent
+local prompt = door:WaitForChild("ProximityPrompt")
+local isOpen = false
+
+prompt.ActionText = "Открыть"
+prompt.KeyboardKeyCode = Enum.KeyCode.E
+
+prompt.Triggered:Connect(function()
+    isOpen = not isOpen
+    door.CanCollide = not isOpen
+    door.Transparency = isOpen and 0.6 or 0
+    prompt.ActionText = isOpen and "Закрыть" or "Открыть"
+end)`,
+  },
+  {
+    id: "key-door", category: "interaction", title: "Ключ открывает дверь",
+    description: "Когда игрок касается ключа, дверь исчезает и пропускает его.",
+    tags: ["ключ", "дверь", "касание", "сбор", "открыть"], placement: "Script внутри ключа",
+    setup: "Создай детали Key и Door в Workspace. Вставь Script в Key.", difficulty: "Начальный",
+    code: String.raw`local key = script.Parent
+local door = workspace:WaitForChild("Door")
+local used = false
+
+key.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character or not character:FindFirstChildOfClass("Humanoid") or used then return end
+
+    used = true
+    door.CanCollide = false
+    door.Transparency = 0.7
+    key:Destroy()
+end)`,
+  },
+  {
+    id: "click-color", category: "interaction", title: "Щелчок меняет цвет детали",
+    description: "При нажатии мышью меняет деталь на следующий цвет в списке.",
+    tags: ["нажатие", "мышь", "ClickDetector", "цвет", "кнопка"], placement: "Script и ClickDetector внутри Part",
+    setup: "Добавь ClickDetector в Part, затем положи туда обычный Script.", difficulty: "Начальный",
+    code: String.raw`local part = script.Parent
+local click = part:WaitForChild("ClickDetector")
+local colors = {"Bright red", "Bright blue", "Bright green"}
+local index = 1
+
+click.MouseClick:Connect(function()
+    part.BrickColor = BrickColor.new(colors[index])
+    index = index % #colors + 1
+end)`,
+  },
+  {
+    id: "touch-message", category: "interaction", title: "Вывести имя того, кто коснулся детали",
+    description: "Проверяет касание и печатает имя игрока в окне Output.",
+    tags: ["касание", "игрок", "имя", "Touched", "Output"], placement: "Script внутри детали",
+    setup: "Положи Script внутрь детали. Открой View → Output, чтобы увидеть сообщения.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+local part = script.Parent
+
+part.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character then return end
+
+    local player = Players:GetPlayerFromCharacter(character)
+    if player then
+        print(player.Name .. " коснулся детали")
+    end
+end)`,
+  },
+  {
+    id: "win-pad", category: "gameplay", title: "Финиш сообщает о победе",
+    description: "При касании финиша меняет его цвет и пишет имя победителя в Output.",
+    tags: ["финиш", "победа", "паркур", "касание", "игрок"], placement: "Script внутри финишной детали",
+    setup: "Создай финишную деталь и добавь в неё обычный Script.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+local finish = script.Parent
+local winners = {}
+
+finish.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character or not character:FindFirstChildOfClass("Humanoid") then return end
+
+    local player = Players:GetPlayerFromCharacter(character)
+    if player and not winners[player] then
+        winners[player] = true
+        finish.BrickColor = BrickColor.new("Lime green")
+        print(player.Name .. " дошёл до финиша!")
+    end
+end)`,
+  },
+  {
+    id: "wins-stat", category: "gameplay", title: "Счётчик побед Wins",
+    description: "Создаёт для игрока значение Wins в списке игроков.",
+    tags: ["победы", "очки", "leaderstats", "счёт", "игрок"], placement: "Script в ServerScriptService",
+    setup: "Создай Script в ServerScriptService. Для добавления побед меняй wins.Value в скрипте финиша.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+
+Players.PlayerAdded:Connect(function(player)
+    local leaderstats = player:FindFirstChild("leaderstats")
+    if not leaderstats then
+        leaderstats = Instance.new("Folder")
+        leaderstats.Name = "leaderstats"
+        leaderstats.Parent = player
+    end
+
+    local wins = Instance.new("IntValue")
+    wins.Name = "Wins"
+    wins.Value = 0
+    wins.Parent = leaderstats
+end)`,
+  },
+  {
+    id: "random-coin", category: "gameplay", title: "Монета появляется в случайном месте",
+    description: "Перемещает монету в случайную точку внутри заданной области.",
+    tags: ["монета", "случайно", "появление", "перемещение"], placement: "Script внутри монеты",
+    setup: "Закрепи монету. Измени границы X и Z под размер своей карты.", difficulty: "Средний",
+    code: String.raw`local coin = script.Parent
+local random = Random.new()
+
+while true do
+    local x = random:NextNumber(-40, 40)
+    local z = random:NextNumber(-40, 40)
+    coin.Position = Vector3.new(x, 5, z)
+    task.wait(4)
+end`,
+  },
+  {
+    id: "change-light", category: "objects", title: "Мигающий свет",
+    description: "Включает и выключает PointLight через равные промежутки времени.",
+    tags: ["свет", "эффект", "PointLight", "мигание"], placement: "Script внутри детали со светом",
+    setup: "Добавь PointLight внутрь Part, затем добавь в Part обычный Script.", difficulty: "Начальный",
+    code: String.raw`local light = script.Parent:WaitForChild("PointLight")
+
+while true do
+    light.Enabled = not light.Enabled
+    task.wait(0.5)
+end`,
+  },
+  {
+    id: "sound-touch", category: "interaction", title: "Звук при касании",
+    description: "Проигрывает звук, когда персонаж касается детали.",
+    tags: ["звук", "касание", "Sound", "эффекты"], placement: "Script внутри детали со Sound",
+    setup: "Добавь Sound в Part, укажи SoundId своего звука и положи рядом Script.", difficulty: "Начальный",
+    code: String.raw`local part = script.Parent
+local sound = part:WaitForChild("Sound")
+local busy = false
+
+part.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character or not character:FindFirstChildOfClass("Humanoid") or busy then return end
+
+    busy = true
+    sound:Play()
+    task.wait(1)
+    busy = false
+end)`,
+  },
+  {
+    id: "reset-button", category: "interaction", title: "Кнопка сбрасывает препятствие",
+    description: "По нажатию мышью возвращает препятствие в начальное положение.",
+    tags: ["кнопка", "сброс", "ClickDetector", "положение"], placement: "Script в кнопке, ClickDetector внутри неё",
+    setup: "Назови объект ResetBlock и кнопку ResetButton. Добавь ClickDetector в кнопку.", difficulty: "Начальный",
+    code: String.raw`local button = script.Parent
+local click = button:WaitForChild("ClickDetector")
+local block = workspace:WaitForChild("ResetBlock")
+local startPosition = block.Position
+
+click.MouseClick:Connect(function()
+    block.Position = startPosition
+    block.AssemblyLinearVelocity = Vector3.zero
+end)`,
+  },
+  {
+    id: "disappear-touch", category: "objects", title: "Деталь исчезает при касании",
+    description: "Одноразовый блок пропадает, когда до него дотрагивается персонаж.",
+    tags: ["исчезает", "касание", "блок", "Touched"], placement: "Script внутри детали",
+    setup: "Положи обычный Script внутрь Part.", difficulty: "Начальный",
+    code: String.raw`local part = script.Parent
+local used = false
+
+part.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character or not character:FindFirstChildOfClass("Humanoid") or used then return end
+
+    used = true
+    part.Transparency = 1
+    part.CanCollide = false
+end)`,
+  },
+  {
+    id: "fall-respawn", category: "gameplay", title: "Уронная зона и возрождение",
+    description: "Устанавливает здоровье персонажа на ноль при касании нижней зоны. Появление задаёт SpawnLocation.",
+    tags: ["смерть", "урон", "падение", "возрождение", "SpawnLocation"], placement: "Script внутри нижней зоны",
+    setup: "Создай большую деталь под картой, включи Anchored, выключи CanCollide и оставь CanTouch.", difficulty: "Начальный",
+    code: String.raw`local zone = script.Parent
+
+zone.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        humanoid.Health = 0
+    end
+end)`,
+  },
+  {
+    id: "fade-gate", category: "objects", title: "Преграда становится прозрачной",
+    description: "Делает закреплённый блок полупрозрачным на несколько секунд и возвращает обратно.",
+    tags: ["прозрачность", "преграда", "эффект", "касание"], placement: "Script внутри блока",
+    setup: "Создай Part и добавь обычный Script внутрь.", difficulty: "Начальный",
+    code: String.raw`local part = script.Parent
+local busy = false
+
+part.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character or not character:FindFirstChildOfClass("Humanoid") or busy then return end
+
+    busy = true
+    part.Transparency = 0.8
+    part.CanCollide = false
+    task.wait(3)
+    part.Transparency = 0
+    part.CanCollide = true
+    busy = false
+end)`,
+  },
+  {
+    id: "play-sound-button", category: "interaction", title: "Кнопка запускает музыку",
+    description: "Нажатие на кнопку включает Sound, добавленный в эту же деталь.",
+    tags: ["кнопка", "музыка", "звук", "ClickDetector"], placement: "Script, Sound и ClickDetector внутри кнопки",
+    setup: "Добавь Sound и ClickDetector в одну кнопку. У Sound укажи SoundId.", difficulty: "Начальный",
+    code: String.raw`local button = script.Parent
+local click = button:WaitForChild("ClickDetector")
+local sound = button:WaitForChild("Sound")
+
+click.MouseClick:Connect(function()
+    if sound.IsPlaying then
+        sound:Stop()
+    else
+        sound:Play()
+    end
+end)`,
+  },
+  {
+    id: "touch-counter", category: "gameplay", title: "Считать касания детали",
+    description: "Увеличивает число каждый раз, когда персонаж касается детали, и пишет итог в Output.",
+    tags: ["счётчик", "касание", "число", "Output"], placement: "Script внутри детали",
+    setup: "Вставь обычный Script и открой окно View → Output.", difficulty: "Начальный",
+    code: String.raw`local part = script.Parent
+local count = 0
+
+part.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character or not character:FindFirstChildOfClass("Humanoid") then return end
+
+    count = count + 1
+    print("Касаний: " .. count)
+end)`,
+  },
+  {
+    id: "platform-bob", category: "objects", title: "Платформа поднимается и опускается",
+    description: "Плавно двигает закреплённую платформу вверх и вниз.",
+    tags: ["платформа", "вверх", "вниз", "TweenService", "движение"], placement: "Script внутри платформы",
+    setup: "Включи Anchored. Чтобы изменить высоту, поменяй число 6.", difficulty: "Начальный",
+    code: String.raw`local TweenService = game:GetService("TweenService")
+local platform = script.Parent
+local topPosition = platform.Position + Vector3.new(0, 6, 0)
+
+local tween = TweenService:Create(
+    platform,
+    TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+    { Position = topPosition }
+)
+
+tween:Play()`,
+  },
+  {
+    id: "touch-transparency", category: "interaction", title: "Касание включает невидимость",
+    description: "Игрок касается переключателя, и другой объект становится прозрачным.",
+    tags: ["невидимость", "прозрачность", "касание", "переключатель"], placement: "Script внутри переключателя",
+    setup: "Назови объект InvisibleBlock и помести его в Workspace.", difficulty: "Начальный",
+    code: String.raw`local switch = script.Parent
+local block = workspace:WaitForChild("InvisibleBlock")
+local invisible = false
+
+switch.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character or not character:FindFirstChildOfClass("Humanoid") then return end
+
+    invisible = not invisible
+    block.Transparency = invisible and 1 or 0
+    block.CanCollide = not invisible
+end)`,
+  },
+  {
+    id: "checkpoint-print", category: "gameplay", title: "Сообщить, что игрок нашёл чекпоинт",
+    description: "Выводит имя игрока, который коснулся чекпоинта. Удобно для проверки трассы.",
+    tags: ["чекпоинт", "паркур", "игрок", "касание", "Output"], placement: "Script внутри чекпоинта",
+    setup: "Положи Script внутрь детали и проверь сообщения через View → Output.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+local checkpoint = script.Parent
+local reached = {}
+
+checkpoint.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    if not character or not character:FindFirstChildOfClass("Humanoid") then return end
+
+    local player = Players:GetPlayerFromCharacter(character)
+    if player and not reached[player] then
+        reached[player] = true
+        print(player.Name .. " нашёл чекпоинт!")
+    end
+end)`,
+  },
+);
+
+const addScript = (id, category, title, description, tags, code, placement = "Script внутри объекта", setup = "Добавь обычный Script и вставь код.") => ({ id, category, title, description, tags, placement, setup, difficulty: "Начальный", code });
+
+scripts.push(
+  addScript("extra-01", "character", "Установить обычную скорость", "Возвращает персонажу стандартную скорость ходьбы.", ["скорость", "WalkSpeed", "персонаж"], `local humanoid = script.Parent:WaitForChild("Humanoid")\nhumanoid.WalkSpeed = 16`, "Script в Character model", "Для постоянного правила положи Script в StarterCharacterScripts."),
+  addScript("extra-02", "character", "Увеличить максимальное здоровье", "Устанавливает персонажу 150 единиц здоровья.", ["здоровье", "Humanoid", "персонаж"], `local humanoid = script.Parent:WaitForChild("Humanoid")\nhumanoid.MaxHealth = 150\nhumanoid.Health = 150`, "Script в StarterCharacterScripts"),
+  addScript("extra-03", "character", "Запретить прыжок", "Отключает прыжки у персонажа.", ["прыжок", "Jumping", "персонаж"], `local humanoid = script.Parent:WaitForChild("Humanoid")\nhumanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)`, "Script в StarterCharacterScripts"),
+  addScript("extra-04", "character", "Разрешить прыжок снова", "Включает прыжки, если другой скрипт их отключил.", ["прыжок", "Jumping", "персонаж"], `local humanoid = script.Parent:WaitForChild("Humanoid")\nhumanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)`, "Script в StarterCharacterScripts"),
+  addScript("extra-05", "character", "Площадка лечит полностью", "Восстанавливает всё здоровье после касания площадки.", ["лечение", "здоровье", "касание"], `local pad = script.Parent\npad.Touched:Connect(function(hit)\n local model = hit:FindFirstAncestorOfClass("Model")\n local h = model and model:FindFirstChildOfClass("Humanoid")\n if h then h.Health = h.MaxHealth end\nend)`),
+  addScript("extra-06", "character", "Заморозить персонажа на секунду", "На мгновение останавливает игрока, коснувшегося детали.", ["заморозка", "скорость", "касание"], `local pad = script.Parent\npad.Touched:Connect(function(hit)\n local model = hit:FindFirstAncestorOfClass("Model")\n local h = model and model:FindFirstChildOfClass("Humanoid")\n if not h then return end\n local old = h.WalkSpeed\n h.WalkSpeed = 0\n task.wait(1)\n if h.Parent then h.WalkSpeed = old end\nend)`),
+  addScript("extra-07", "character", "Сбросить скорость при появлении", "Каждый новый персонаж начинает с заданной скоростью.", ["скорость", "персонаж", "появление"], `local Players = game:GetService("Players")\nPlayers.PlayerAdded:Connect(function(player)\n player.CharacterAdded:Connect(function(character)\n  character:WaitForChild("Humanoid").WalkSpeed = 16\n end)\nend)`, "Script в ServerScriptService"),
+  addScript("extra-08", "character", "Увеличить высоту прыжка", "При появлении персонажа задаёт более высокий прыжок.", ["прыжок", "JumpPower", "персонаж"], `local humanoid = script.Parent:WaitForChild("Humanoid")\nhumanoid.UseJumpPower = true\nhumanoid.JumpPower = 70`, "Script в StarterCharacterScripts"),
+  addScript("extra-09", "character", "Площадка включает высокий прыжок", "Касание временно увеличивает JumpPower.", ["прыжок", "площадка", "касание"], `local pad = script.Parent\nlocal busy = {}\npad.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if not h or busy[m] then return end\n busy[m] = true\n local old = h.JumpPower\n h.JumpPower = 90\n task.wait(2)\n if h.Parent then h.JumpPower = old end\n busy[m] = nil\nend)`),
+  addScript("extra-10", "character", "Вернуть камеру на персонажа", "Локальный скрипт снова направляет камеру на своего персонажа.", ["камера", "персонаж", "LocalScript"], `local player = game:GetService("Players").LocalPlayer\nlocal camera = workspace.CurrentCamera\nlocal function setCharacter(character)\n camera.CameraSubject = character:WaitForChild("Humanoid")\nend\nplayer.CharacterAdded:Connect(setCharacter)\nif player.Character then setCharacter(player.Character) end`, "LocalScript в StarterPlayerScripts"),
+  addScript("extra-11", "character", "Сообщить, когда игрок появился", "Пишет имя игрока в Output после появления персонажа.", ["игрок", "появление", "Output"], `local Players = game:GetService("Players")\nPlayers.PlayerAdded:Connect(function(player)\n player.CharacterAdded:Connect(function()\n  print(player.Name .. " появился")\n end)\nend)`, "Script в ServerScriptService"),
+  addScript("extra-12", "character", "Площадка меняет скорость на 20", "Настраивает темп персонажа при касании.", ["WalkSpeed", "скорость", "касание"], `script.Parent.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if h then h.WalkSpeed = 20 end\nend)`),
+  addScript("extra-13", "objects", "Закрепить деталь скриптом", "Включает Anchored, чтобы объект не падал.", ["Anchored", "физика", "объект"], `local part = script.Parent\npart.Anchored = true`),
+  addScript("extra-14", "objects", "Сделать деталь невидимой", "Скрывает деталь, но оставляет её на месте.", ["невидимость", "Transparency", "объект"], `local part = script.Parent\npart.Transparency = 1`),
+  addScript("extra-15", "objects", "Показать деталь снова", "Возвращает видимость ранее скрытой детали.", ["видимость", "Transparency", "объект"], `local part = script.Parent\npart.Transparency = 0`),
+  addScript("extra-16", "objects", "Разрешить проход сквозь объект", "Отключает столкновения с деталью.", ["CanCollide", "проход", "объект"], `local part = script.Parent\npart.CanCollide = false`),
+  addScript("extra-17", "objects", "Включить столкновения объекта", "Делает деталь твёрдой для персонажа.", ["CanCollide", "столкновение", "объект"], `local part = script.Parent\npart.CanCollide = true`),
+  addScript("extra-18", "objects", "Изменить размер детали", "Устанавливает ширину, высоту и глубину объекта.", ["размер", "Size", "объект"], `local part = script.Parent\npart.Size = Vector3.new(6, 1, 6)`),
+  addScript("extra-19", "objects", "Изменить материал детали", "Делает поверхность детали металлической.", ["материал", "Metal", "объект"], `local part = script.Parent\npart.Material = Enum.Material.Metal`),
+  addScript("extra-20", "objects", "Неоновые платформы", "Превращает деталь в яркую неоновую платформу.", ["неон", "Material", "платформа"], `local part = script.Parent\npart.Material = Enum.Material.Neon\npart.Color = Color3.fromRGB(70, 220, 190)`),
+  addScript("extra-21", "objects", "Плавно открыть дверь вверх", "Поднимает закреплённую дверь за две секунды.", ["дверь", "TweenService", "открыть"], `local TweenService = game:GetService("TweenService")\nlocal door = script.Parent\nlocal target = {Position = door.Position + Vector3.new(0, 8, 0)}\nTweenService:Create(door, TweenInfo.new(2), target):Play()`),
+  addScript("extra-22", "objects", "Остановить все скорости объекта", "Останавливает линейное и вращательное движение незакреплённой детали.", ["остановить", "скорость", "физика"], `local part = script.Parent\npart.AssemblyLinearVelocity = Vector3.zero\npart.AssemblyAngularVelocity = Vector3.zero`),
+  addScript("extra-23", "objects", "Случайный цвет детали", "Выбирает случайный цвет при запуске игры.", ["случайный", "цвет", "объект"], `local part = script.Parent\nlocal r = Random.new()\npart.Color = Color3.fromRGB(r:NextInteger(0, 255), r:NextInteger(0, 255), r:NextInteger(0, 255))`),
+  addScript("extra-24", "objects", "Уменьшить прозрачность на касании", "Деталь становится полупрозрачной после прикосновения игрока.", ["прозрачность", "касание", "эффект"], `local part = script.Parent\npart.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n if m and m:FindFirstChildOfClass("Humanoid") then part.Transparency = 0.5 end\nend)`),
+  addScript("extra-25", "objects", "Спрятать и показать лампу", "Переключает PointLight по щелчку.", ["свет", "PointLight", "ClickDetector"], `local click = script.Parent:WaitForChild("ClickDetector")\nlocal light = script.Parent:WaitForChild("PointLight")\nclick.MouseClick:Connect(function()\n light.Enabled = not light.Enabled\nend)`, "Script в детали с ClickDetector и PointLight"),
+  addScript("extra-26", "objects", "Менять яркость света", "Постепенно меняет яркость PointLight.", ["свет", "яркость", "PointLight"], `local light = script.Parent:WaitForChild("PointLight")\nwhile true do\n light.Brightness = 1\n task.wait(1)\n light.Brightness = 5\n task.wait(1)\nend`),
+  addScript("extra-27", "objects", "Переместить объект в точку", "Ставит деталь в заданные координаты карты.", ["Position", "переместить", "объект"], `local part = script.Parent\npart.Position = Vector3.new(0, 10, 0)`),
+  addScript("extra-28", "objects", "Повернуть деталь на 90 градусов", "Поворачивает объект вокруг вертикальной оси.", ["поворот", "CFrame", "объект"], `local part = script.Parent\npart.CFrame = part.CFrame * CFrame.Angles(0, math.rad(90), 0)`),
+  addScript("extra-29", "ui", "Показать здоровье персонажа", "Показывает текущее здоровье в TextLabel и обновляет его при изменении.", ["здоровье", "интерфейс", "TextLabel"], `local player = game:GetService("Players").LocalPlayer\nlocal label = script.Parent\nlocal function watch(character)\n local h = character:WaitForChild("Humanoid")\n local function update() label.Text = "HP: " .. math.floor(h.Health) end\n update()\n h.HealthChanged:Connect(update)\nend\nplayer.CharacterAdded:Connect(watch)\nif player.Character then watch(player.Character) end`, "LocalScript в TextLabel"),
+  addScript("extra-30", "ui", "Скрыть панель кнопкой", "Кнопка прячет или показывает Frame.", ["интерфейс", "кнопка", "Frame", "Visible"], `local button = script.Parent\nlocal panel = button.Parent:WaitForChild("Frame")\nbutton.Activated:Connect(function()\n panel.Visible = not panel.Visible\nend)`, "LocalScript в TextButton"),
+  addScript("extra-31", "ui", "Закрыть окно интерфейса", "Скрывает родительский Frame после нажатия кнопки.", ["интерфейс", "закрыть", "кнопка"], `local button = script.Parent\nbutton.Activated:Connect(function()\n button.Parent.Visible = false\nend)`, "LocalScript в TextButton"),
+  addScript("extra-32", "ui", "Кнопка меняет надпись", "Меняет текст кнопки при нажатии.", ["UI", "кнопка", "текст"], `local button = script.Parent\nbutton.Activated:Connect(function()\n button.Text = "Нажато!"\nend)`, "LocalScript в TextButton"),
+  addScript("extra-33", "ui", "Счётчик нажатий кнопки", "Показывает, сколько раз игрок нажал TextButton.", ["интерфейс", "счётчик", "нажатие"], `local button = script.Parent\nlocal count = 0\nbutton.Activated:Connect(function()\n count = count + 1\n button.Text = "Нажато: " .. count\nend)`, "LocalScript в TextButton"),
+  addScript("extra-34", "ui", "Показать имя игрока", "Выводит имя текущего игрока в TextLabel.", ["UI", "имя", "TextLabel", "игрок"], `local player = game:GetService("Players").LocalPlayer\nscript.Parent.Text = "Привет, " .. player.Name`, "LocalScript внутри TextLabel"),
+  addScript("extra-35", "ui", "Показать время игры", "Считает секунды с момента запуска LocalScript.", ["таймер", "UI", "секунды"], `local label = script.Parent\nlocal seconds = 0\nwhile true do\n label.Text = "В игре: " .. seconds .. " сек."\n task.wait(1)\n seconds = seconds + 1\nend`, "LocalScript внутри TextLabel"),
+  addScript("extra-36", "ui", "Показать сколько осталось жизней", "Обновляет подпись с числом жизней из IntValue.", ["жизни", "UI", "IntValue"], `local player = game:GetService("Players").LocalPlayer\nlocal lives = player:WaitForChild("Lives")\nlocal label = script.Parent\nlocal function update() label.Text = "Жизни: " .. lives.Value end\nupdate()\nlives.Changed:Connect(update)`, "LocalScript в TextLabel", "Создай IntValue с именем Lives внутри каждого Player."),
+  addScript("extra-37", "ui", "Показать подсказку на старте", "Задаёт приветственный текст в экранной надписи.", ["подсказка", "UI", "текст"], `local label = script.Parent\nlabel.Visible = true\nlabel.Text = "Найди выход из лабиринта!"\ntask.wait(4)\nlabel.Visible = false`, "LocalScript в TextLabel"),
+  addScript("extra-38", "ui", "Поменять цвет текста", "Меняет цвет надписи на бирюзовый.", ["UI", "цвет", "TextLabel"], `local label = script.Parent\nlabel.TextColor3 = Color3.fromRGB(70, 230, 190)`, "LocalScript внутри TextLabel"),
+  addScript("extra-39", "ui", "Отключить кнопку после клика", "Защищает кнопку от повторных нажатий.", ["UI", "кнопка", "Activated"], `local button = script.Parent\nbutton.Activated:Connect(function()\n button.Active = false\n button.Text = "Готово"\nend)`, "LocalScript в TextButton"),
+  addScript("extra-40", "ui", "Показать статус на несколько секунд", "Выводит текст, ждёт и очищает его.", ["UI", "сообщение", "TextLabel"], `local label = script.Parent\nlabel.Text = "Чекпоинт сохранён!"\ntask.wait(2)\nlabel.Text = ""`, "LocalScript в TextLabel"),
+  addScript("extra-41", "interaction", "ProximityPrompt открывает дверь", "Игрок подходит к двери и нажимает E, чтобы её открыть.", ["дверь", "ProximityPrompt", "E"], `local door = script.Parent\nlocal prompt = door:WaitForChild("ProximityPrompt")\nprompt.Triggered:Connect(function()\n door.CanCollide = false\n door.Transparency = 0.7\nend)`, "Script внутри двери с ProximityPrompt"),
+  addScript("extra-42", "interaction", "ProximityPrompt закрывает дверь", "Нажатие E переключает дверь между открытым и закрытым состоянием.", ["дверь", "ProximityPrompt", "E", "переключатель"], `local door = script.Parent\nlocal prompt = door:WaitForChild("ProximityPrompt")\nlocal open = false\nprompt.Triggered:Connect(function()\n open = not open\n door.CanCollide = not open\n door.Transparency = open and 0.7 or 0\nend)`, "Script внутри двери с ProximityPrompt"),
+  addScript("extra-43", "interaction", "Собрать аптечку", "Аптечка лечит персонажа и исчезает после использования.", ["аптечка", "лечение", "сбор", "касание"], `local item = script.Parent\nitem.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if h then h.Health = math.min(h.MaxHealth, h.Health + 50); item:Destroy() end\nend)`),
+  addScript("extra-44", "interaction", "Подобрать ключ и сообщить об этом", "Ключ исчезает, а сообщение появляется в Output.", ["ключ", "сбор", "касание", "Output"], `local key = script.Parent\nlocal used = false\nkey.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if h and not used then\n  used = true\n  print("Ключ найден!")\n  key:Destroy()\n end\nend)`),
+  addScript("extra-45", "interaction", "Пружина срабатывает один раз", "Пружина меняет цвет при первом касании игрока.", ["пружина", "касание", "цвет"], `local part = script.Parent\nlocal used = false\npart.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n if m and m:FindFirstChildOfClass("Humanoid") and not used then\n  used = true\n  part.BrickColor = BrickColor.new("Bright green")\n end\nend)`),
+  addScript("extra-46", "interaction", "Переключатель включает свет", "Касание переключателя включает или выключает лампу.", ["переключатель", "свет", "касание"], `local switch = script.Parent\nlocal light = switch:WaitForChild("PointLight")\nswitch.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n if m and m:FindFirstChildOfClass("Humanoid") then\n  light.Enabled = not light.Enabled\n end\nend)`),
+  addScript("extra-47", "interaction", "Нажатие даёт очко", "ClickDetector начисляет игроку одно очко leaderstats.", ["кнопка", "очки", "ClickDetector", "leaderstats"], `local click = script.Parent:WaitForChild("ClickDetector")\nclick.MouseClick:Connect(function(player)\n local stats = player:FindFirstChild("leaderstats")\n local points = stats and stats:FindFirstChild("Coins")\n if points then points.Value = points.Value + 1 end\nend)`, "Script внутри детали с ClickDetector", "Создай leaderstats и IntValue Coins."),
+  addScript("extra-48", "interaction", "Касание меняет цвет площадки", "Игрок наступает на площадку и окрашивает её в зелёный.", ["площадка", "цвет", "касание"], `local pad = script.Parent\npad.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n if m and m:FindFirstChildOfClass("Humanoid") then\n  pad.Color = Color3.fromRGB(80, 220, 120)\n end\nend)`),
+  addScript("extra-49", "interaction", "Телепортировать на финиш", "Переносит коснувшегося игрока к детали Finish.", ["телепорт", "финиш", "касание"], `local pad = script.Parent\nlocal target = workspace:WaitForChild("Finish")\npad.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n if m and m:FindFirstChildOfClass("Humanoid") then\n  m:PivotTo(target.CFrame + Vector3.new(0, 3, 0))\n end\nend)`),
+  addScript("extra-50", "interaction", "Подобрать звёздочку", "Звезда засчитывается игроку в Output и пропадает.", ["звезда", "сбор", "касание", "паркур"], `local star = script.Parent\nlocal claimed = false\nstar.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if h and not claimed then\n  claimed = true\n  print("Звезда собрана!")\n  star:Destroy()\n end\nend)`),
+  addScript("extra-51", "interaction", "Включить звук при нажатии", "Кнопка запускает вложенный Sound.", ["звук", "кнопка", "ClickDetector"], `local button = script.Parent\nlocal click = button:WaitForChild("ClickDetector")\nlocal sound = button:WaitForChild("Sound")\nclick.MouseClick:Connect(function() sound:Play() end)`, "Script, Sound и ClickDetector внутри кнопки"),
+  addScript("extra-52", "interaction", "Открыть ворота после касания кнопки", "Кнопка поднимает ворота, используя TweenService.", ["ворота", "кнопка", "TweenService"], `local TweenService = game:GetService("TweenService")\nlocal gate = workspace:WaitForChild("Gate")\nscript.Parent.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n if m and m:FindFirstChildOfClass("Humanoid") then\n  TweenService:Create(gate, TweenInfo.new(1), {Position = gate.Position + Vector3.new(0, 8, 0)}):Play()\n end\nend)`),
+  addScript("extra-53", "interaction", "Подобрать предмет только один раз", "Защита не позволяет повторно сработать событию подбора.", ["сбор", "касание", "защита", "предмет"], `local item = script.Parent\nlocal collected = false\nitem.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n if m and m:FindFirstChildOfClass("Humanoid") and not collected then\n  collected = true\n  item:Destroy()\n end\nend)`),
+  addScript("extra-54", "gameplay", "Добавить игроку жизни", "Создаёт IntValue Lives у каждого вошедшего игрока.", ["жизни", "игрок", "IntValue"], `local Players = game:GetService("Players")\nPlayers.PlayerAdded:Connect(function(player)\n local lives = Instance.new("IntValue")\n lives.Name = "Lives"\n lives.Value = 3\n lives.Parent = player\nend)`, "Script в ServerScriptService"),
+  addScript("extra-55", "gameplay", "Добавить игроку победы", "При касании финиша прибавляет одну победу в leaderstats.", ["победа", "Wins", "финиш", "очки"], `local finish = script.Parent\nfinish.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if not h then return end\n local player = game:GetService("Players"):GetPlayerFromCharacter(m)\n local stats = player and player:FindFirstChild("leaderstats")\n local wins = stats and stats:FindFirstChild("Wins")\n if wins then wins.Value = wins.Value + 1 end\nend)`, "Script внутри финиша", "Создай leaderstats с IntValue Wins."),
+  addScript("extra-56", "gameplay", "Короткое сообщение в Output", "Проверяет, запускается ли обычный Script.", ["print", "Output", "проверка"], `print("Скрипт работает!")`, "Обычный Script в Workspace или ServerScriptService"),
+  addScript("extra-57", "gameplay", "Случайная награда Coins", "Выдаёт игроку случайное количество очков от 1 до 5.", ["награда", "Coins", "случайно", "очки"], `local random = Random.new()\nlocal coins = script.Parent\ncoins.Value = random:NextInteger(1, 5)`, "Script рядом с IntValue Coins", "Пример меняет значение IntValue Coins."),
+  addScript("extra-58", "gameplay", "Объявить начало раунда", "Выводит сообщение о старте раунда после пяти секунд.", ["раунд", "таймер", "Output"], `task.wait(5)\nprint("Раунд начался!")`, "Script в ServerScriptService"),
+  addScript("extra-59", "gameplay", "Обратный отсчёт в Output", "Считает пять секунд до начала события.", ["таймер", "обратный отсчёт", "раунд"], `for seconds = 5, 1, -1 do\n print("Старт через " .. seconds)\n task.wait(1)\nend\nprint("Старт!")`, "Script в ServerScriptService"),
+  addScript("extra-60", "gameplay", "Уронная лава", "Убивает персонажа, который коснулся опасной детали.", ["лава", "смерть", "опасность", "касание"], `local lava = script.Parent\nlava.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if h then h.Health = 0 end\nend)`),
+  addScript("extra-61", "gameplay", "Проверить, жив ли Humanoid", "Пишет в Output, жив ли персонаж в данный момент.", ["Humanoid", "здоровье", "проверка"], `local humanoid = script.Parent:WaitForChild("Humanoid")\nif humanoid.Health > 0 then\n print("Персонаж жив")\nelse\n print("Персонаж погиб")\nend`, "Script в модели персонажа"),
+  addScript("extra-62", "gameplay", "Поставить всем игрокам одинаковое здоровье", "Устанавливает максимум здоровья игроку при каждом появлении.", ["здоровье", "игрок", "MaxHealth"], `local Players = game:GetService("Players")\nPlayers.PlayerAdded:Connect(function(player)\n player.CharacterAdded:Connect(function(character)\n  local h = character:WaitForChild("Humanoid")\n  h.MaxHealth = 100\n  h.Health = 100\n end)\nend)`, "Script в ServerScriptService"),
+);
+
+const nav = document.querySelector("#category-nav");
+const grid = document.querySelector("#script-grid");
+const searchInput = document.querySelector("#script-search");
+const resultCount = document.querySelector("#result-count");
+const activeFilters = document.querySelector("#active-filters");
+const emptyState = document.querySelector("#empty-state");
+const currentSection = document.querySelector("#current-section");
+const toast = document.querySelector("#toast");
+let activeCategory = "all";
+let toastTimer;
+
+const normalize = (value) => value.toLocaleLowerCase("ru-RU").replaceAll("ё", "е").trim();
+const categoryById = (id) => categories.find((category) => category.id === id);
+const countFor = (id) => id === "all" ? scripts.length : scripts.filter((script) => script.category === id).length;
+
+function renderNavigation() {
+  nav.innerHTML = categories.map((category) => `
+    <button class="category-button ${activeCategory === category.id ? "active" : ""}" data-category="${category.id}" aria-pressed="${activeCategory === category.id}">
+      <span class="category-icon" aria-hidden="true">${category.icon}</span>
+      <span class="category-name">${category.name}</span>
+      <span class="category-count">${countFor(category.id)}</span>
+    </button>
+  `).join("");
+}
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char]);
+}
+
+function useCase(script) {
+  const text = normalize(`${script.title} ${script.tags.join(" ")}`);
+  const rules = [
+    [/чекпоинт|возрожд|respawn|spawnlocation/, "Используй в паркуре, чтобы игрок возвращался на безопасную точку после падения."],
+    [/скорост|walkspeed|спринт|бег|замедл/, "Добавь на трассу, если нужно менять скорость игрока в отдельной зоне или режиме."],
+    [/прыж|jumppower|подбрасыв|пружин/, "Подходит для трамплинов и препятствий, которые требуют высокого прыжка."],
+    [/здоров|леч|аптеч|урон|лава|смерт|health|humanoid/, "Используй для аптечек, опасных зон и правил здоровья персонажа."],
+    [/телепорт/, "Добавь, чтобы переносить игрока между частями карты или сразу на финиш."],
+    [/двер|ворот|ключ|proximityprompt/, "Подходит для закрытых проходов, которые открываются ключом, кнопкой или действием рядом."],
+    [/монет|coins|счетчик|счётчик|очки|wins|побед|награда/, "Используй в игре с коллекционными предметами, очками или таблицей результатов."],
+    [/интерфейс|textlabel|ui|кнопк|таймер|сообщен|экран|жизни/, "Добавь, когда игроку нужно видеть подсказку, счёт или состояние прямо на экране."],
+    [/звук|музык|sound/, "Используй, чтобы отмечать касание, сбор предмета или нажатие звуковым сигналом."],
+    [/раунд|обратный отсчет|обратный отсчёт|старт/, "Подходит для запуска матча, таймера испытания или последовательности игровых событий."],
+    [/побед|финиш/, "Добавь в конце уровня, чтобы отметить победу и выдать результат."],
+    [/движ|платформ|вращ|падает|объект|transparency|невидим|размер|цвет|материал|свет|ламп/, "Подходит, чтобы оживить карту, сделать препятствие или менять вид игрового объекта."],
+    [/касани|касание|touch|подобр|сбор|предмет/, "Используй, когда игрок должен активировать предмет или препятствие касанием."],
+  ];
+  const match = rules.find(([pattern]) => pattern.test(text));
+  if (match) return match[1];
+  const byCategory = {
+    character: "Используй, когда нужно настроить движение или состояние персонажа в игре.",
+    objects: "Добавь, когда объекту на карте нужно изменить движение, вид или свойства.",
+    ui: "Подходит, когда игроку нужна понятная информация или кнопка на экране.",
+    interaction: "Используй, чтобы игрок мог запускать действие касанием или нажатием.",
+    gameplay: "Добавь для правил игры, очков, таймеров, наград или опасностей.",
+  };
+  return byCategory[script.category] || "Используй как основу для похожей игровой механики.";
+}
+
+function scriptCard(script) {
+  const category = categoryById(script.category);
+  return `
+    <article class="script-card" data-script-id="${script.id}">
+      <div class="card-body">
+        <div class="card-meta"><span class="category-tag">${category.name}</span><span class="difficulty">${script.difficulty}</span></div>
+        <h3>${script.title}</h3>
+        <p class="card-description">${script.description}</p>
+        <p class="use-case"><strong>Когда использовать:</strong> ${useCase(script)}</p>
+        <div class="tag-list">${script.tags.map((tag) => `<button class="tag" data-tag="${tag}" title="Искать: ${tag}">${tag}</button>`).join("")}</div>
+      </div>
+      <div class="card-footer">
+        <span class="placement" title="${script.placement}"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5h6l4 4v7H3z" stroke="currentColor" stroke-width="1.2"/><path d="M9 2.5v4h4M5.5 9h5M5.5 11.5h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>${script.placement}</span>
+        <button class="expand-button" data-action="toggle" aria-expanded="false"><span>Показать код</span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="code-panel">
+        <div class="code-help">${script.setup}</div>
+        <div class="code-toolbar"><span>Luau · Roblox Studio</span><button class="copy-button" data-action="copy"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.5" y="2.5" width="7.5" height="9.5" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M10.5 12.5v1H3V5h1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Скопировать код</button></div>
+        <pre><code>${escapeHtml(script.code)}</code></pre>
+      </div>
+    </article>
+  `;
+}
+
+function render() {
+  const query = normalize(searchInput.value);
+  const words = query.split(/\s+/).filter(Boolean);
+  const visible = scripts.filter((script) => {
+    if (activeCategory !== "all" && script.category !== activeCategory) return false;
+    const category = categoryById(script.category).name;
+    const searchable = normalize([script.title, script.description, script.setup, script.placement, category, ...script.tags].join(" "));
+    return words.every((word) => searchable.includes(word));
+  });
+
+  currentSection.textContent = categoryById(activeCategory).name;
+  resultCount.textContent = `${visible.length} ${visible.length === 1 ? "скрипт" : visible.length > 1 && visible.length < 5 ? "скрипта" : "скриптов"}`;
+  activeFilters.innerHTML = words.length ? `<span class="active-filter">Поиск: ${escapeHtml(query)} <button data-action="clear-search" aria-label="Очистить поиск">×</button></span>` : "";
+  grid.innerHTML = visible.map(scriptCard).join("");
+  emptyState.hidden = visible.length > 0;
+  grid.hidden = visible.length === 0;
+  renderNavigation();
+}
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("visible"), 2100);
+}
+
+async function copyCode(button) {
+  const card = button.closest(".script-card");
+  const script = scripts.find((item) => item.id === card.dataset.scriptId);
+  try {
+    await navigator.clipboard.writeText(script.code);
+    showToast("Код скопирован. Можно вставить в Roblox Studio.");
+  } catch {
+    const temporary = document.createElement("textarea");
+    temporary.value = script.code;
+    temporary.style.position = "fixed";
+    temporary.style.opacity = "0";
+    document.body.append(temporary);
+    temporary.select();
+    document.execCommand("copy");
+    temporary.remove();
+    showToast("Код скопирован.");
+  }
+}
+
+nav.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-category]");
+  if (!button) return;
+  activeCategory = button.dataset.category;
+  render();
+});
+
+searchInput.addEventListener("input", render);
+document.querySelector(".search-hint").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-query]");
+  if (!button) return;
+  searchInput.value = button.dataset.query;
+  render();
+  searchInput.focus();
+  document.querySelector("#catalog").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+grid.addEventListener("click", (event) => {
+  const tag = event.target.closest("[data-tag]");
+  if (tag) {
+    searchInput.value = tag.dataset.tag;
+    activeCategory = "all";
+    render();
+    searchInput.focus();
+    return;
+  }
+  const action = event.target.closest("[data-action]");
+  if (!action) return;
+  if (action.dataset.action === "copy") {
+    copyCode(action);
+    return;
+  }
+  if (action.dataset.action === "toggle") {
+    const card = action.closest(".script-card");
+    const expanded = card.classList.toggle("expanded");
+    action.setAttribute("aria-expanded", String(expanded));
+    action.querySelector("span").textContent = expanded ? "Скрыть код" : "Показать код";
+  }
+});
+
+activeFilters.addEventListener("click", (event) => {
+  if (event.target.closest("[data-action='clear-search']")) {
+    searchInput.value = "";
+    render();
+    searchInput.focus();
+  }
+});
+
+document.querySelector("#reset-search").addEventListener("click", () => {
+  searchInput.value = "";
+  activeCategory = "all";
+  render();
+  searchInput.focus();
+});
+
+document.addEventListener("keydown", (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    searchInput.focus();
+  }
+  if (event.key === "Escape" && document.activeElement === searchInput) {
+    searchInput.value = "";
+    render();
+    searchInput.blur();
+  }
+});
+
+render();
+

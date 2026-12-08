@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <meta name="description" content="Каталог готовых скриптов для Roblox Studio с поиском, объяснениями и кнопкой копирования." />
+    <title>Скрипты Roblox — каталог примеров</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Навигация по каталогу">
+        <a class="brand" href="#top" aria-label="На главную">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="brand-name">script<span>box</span></span>
+        </a>
+
+        <div class="sidebar-label">БИБЛИОТЕКА</div>
+        <nav id="category-nav" class="category-nav"></nav>
+
+        <div class="sidebar-bottom">
+          <div class="sidebar-foot">Roblox Studio</div>
+        </div>
+      </aside>
+
+      <main id="top" class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb"><span>Каталог</span><span class="crumb-separator">/</span><span id="current-section">Все скрипты</span></div>
+          <a class="top-link" href="#catalog">К скриптам ↓</a>
+        </header>
+
+        <section class="hero" aria-labelledby="page-title">
+          <div class="hero-copy">
+            <div class="eyebrow">Roblox Studio</div>
+            <h1 id="page-title">Скрипты для Roblox</h1>
+            <label class="search-box" for="script-search">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input id="script-search" type="search" placeholder="Например: монета, дверь, скорость..." autocomplete="off" />
+              <kbd>Ctrl K</kbd>
+            </label>
+            <div class="search-hint">Поиск по названию, описанию и тегам</div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="art-glow"></div>
+            <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+            <div class="art-platform platform-back"></div>
+            <div class="art-platform platform-mid"></div>
+            <div class="art-platform platform-front"></div>
+            <div class="art-coin coin-one"><i></i></div><div class="art-coin coin-two"><i></i></div><div class="art-coin coin-three"><i></i></div>
+            <div class="art-spark spark-one">✦</div><div class="art-spark spark-two">✦</div>
+            <div class="art-code-chip"><span class="chip-dot"></span><span>print("Hello, world!")</span></div>
+            <div class="art-caption">IDEA → SCRIPT → GAME</div>
+          </div>
+          <div class="hero-gridline" aria-hidden="true"></div>
+        </section>
+
+        <section id="catalog" class="catalog-section" aria-labelledby="catalog-title">
+          <div class="section-heading">
+            <div>
+              <h2 id="catalog-title">Каталог скриптов</h2>
+            </div>
+            <div class="result-count" id="result-count" aria-live="polite"></div>
+          </div>
+          <div id="active-filters" class="active-filters"></div>
+          <div id="script-grid" class="script-grid"></div>
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-icon" aria-hidden="true">⌕</div>
+            <h3>Ничего не нашлось</h3>
+            <p>Попробуй другое слово или выбери раздел слева.</p>
+            <button id="reset-search" class="button-secondary">Сбросить поиск</button>
+          </div>
+        </section>
+
+        <footer class="page-footer">
+          <span>scriptbox · Roblox Studio</span>
+        </footer>
+      </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
