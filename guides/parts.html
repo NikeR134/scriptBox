@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Детали и свойства — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Деталь и её свойства</h1>
+        <p class="guide-lead">Part — это обычный строительный блок. Свойства детали отвечают за то, стоит ли она на месте, можно ли сквозь неё пройти и видна ли она.</p>
+        <div class="guide-box">Чтобы выбрать деталь: найди её в окне <span class="guide-term">Explorer</span> и щёлкни по ней. Если окон нет, включи их в верхнем меню <span class="guide-term">View → Explorer</span> и <span class="guide-term">View → Properties</span>.</div>
+        <h2>Главные свойства</h2>
+        <ul>
+          <li><span class="guide-term">Anchored</span> — закрепляет деталь в воздухе. Включи это свойство, если блок не должен падать.</li>
+          <li><span class="guide-term">CanCollide</span> — разрешает столкновение. Если выключить, игрок сможет проходить сквозь деталь.</li>
+          <li><span class="guide-term">CanTouch</span> — разрешает детали замечать касания. Оставляй включённым, если скрипт использует событие <span class="guide-term">Touched</span>.</li>
+          <li><span class="guide-term">Transparency</span> — прозрачность: 0 означает «видно», 1 — «совсем невидимо», 0.5 — «полупрозрачно».</li>
+        </ul>
+        <h2>Как настроить монету для сбора</h2>
+        <ol>
+          <li>Создай деталь <span class="guide-term">Part</span> и измени её размер и цвет.</li>
+          <li>В окне Properties включи <span class="guide-term">Anchored</span>, чтобы монета не падала.</li>
+          <li>Выключи <span class="guide-term">CanCollide</span>, чтобы игрок проходил через монету.</li>
+          <li>Убедись, что <span class="guide-term">CanTouch</span> включён. Тогда скрипт сможет заметить подбор.</li>
+        </ol>
+        <pre class="guide-example">Anchored = true
+CanCollide = false
+CanTouch = true</pre>
+        <p class="guide-callout">Имена свойств в окне Properties и в коде должны писаться точно, с такими же большими и маленькими буквами.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
