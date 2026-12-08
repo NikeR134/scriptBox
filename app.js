@@ -823,6 +823,24 @@ function escapeHtml(value) {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char]);
 }
 
+
+const guideTermLinks = [
+  { pattern: /\b(Anchored|CanCollide|CanTouch|Transparency|Part|SpawnLocation)\b/gi, page: "parts.html" },
+  { pattern: /\b(LocalScript|Script|ServerScriptService|StarterPlayerScripts|StarterGui|Workspace)\b/gi, page: "scripts.html" },
+  { pattern: /\b(leaderstats|IntValue|Coins|Wins|Lives)\b/gi, page: "leaderboard.html" },
+  { pattern: /\b(Touched|ClickDetector|ProximityPrompt)\b/gi, page: "interactions.html" },
+  { pattern: /\b(TweenService|RunService|Vector3|CFrame|PointLight|SoundId|Sound)\b/gi, page: "objects.html" },
+  { pattern: /\b(ScreenGui|TextLabel|TextButton|Frame)\b/gi, page: "interface.html" },
+];
+
+function linkGuideTerms(value) {
+  let html = escapeHtml(value);
+  for (const { pattern, page } of guideTermLinks) {
+    html = html.replace(pattern, (term) => '<a class="guide-link" href="guides/' + page + '">' + term + "</a>");
+  }
+  return html;
+}
+
 function scriptCard(script) {
   const category = categoryById(script.category);
   return `
@@ -830,15 +848,15 @@ function scriptCard(script) {
       <div class="card-body">
         <div class="card-meta"><span class="category-tag">${category.name}</span><span class="difficulty">${script.difficulty}</span></div>
         <h3>${script.title}</h3>
-        <p class="card-description">${script.description}</p>
+        <p class="card-description">${linkGuideTerms(script.description)}</p>
         <div class="tag-list">${script.tags.map((tag) => `<button class="tag" data-tag="${tag}" title="Искать: ${tag}">${tag}</button>`).join("")}</div>
       </div>
       <div class="card-footer">
-        <span class="placement" title="${script.placement}"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5h6l4 4v7H3z" stroke="currentColor" stroke-width="1.2"/><path d="M9 2.5v4h4M5.5 9h5M5.5 11.5h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>${script.placement}</span>
+        <span class="placement" title="${escapeHtml(script.placement)}"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5h6l4 4v7H3z" stroke="currentColor" stroke-width="1.2"/><path d="M9 2.5v4h4M5.5 9h5M5.5 11.5h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>${linkGuideTerms(script.placement)}</span>
         <button class="expand-button" data-action="toggle" aria-expanded="false"><span>Показать код</span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="code-panel">
-        <div class="code-help">${script.setup}</div>
+        <div class="code-help">${linkGuideTerms(script.setup)}</div>
         <div class="code-toolbar"><span>Luau · Roblox Studio</span><button class="copy-button" data-action="copy"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.5" y="2.5" width="7.5" height="9.5" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M10.5 12.5v1H3V5h1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Скопировать код</button></div>
         <pre><code>${escapeHtml(script.code)}</code></pre>
       </div>
