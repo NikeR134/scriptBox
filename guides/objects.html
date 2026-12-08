@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Движение и эффекты — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Движение, свет и звук</h1>
+        <p class="guide-lead">Скрипты могут плавно перемещать детали, вращать платформы, включать лампы и проигрывать звуки.</p>
+        <h2>Слова из примеров</h2>
+        <ul>
+          <li><span class="guide-term">TweenService</span> плавно меняет свойство объекта за выбранное время. Так удобно двигать двери и платформы.</li>
+          <li><span class="guide-term">Vector3</span> — три числа: направление или расстояние по X, Y и Z. Например, Vector3.new(0, 5, 0) означает «на 5 вверх».</li>
+          <li><span class="guide-term">CFrame</span> хранит положение и поворот детали. Его используют, когда нужно переместить объект или развернуть его.</li>
+          <li><span class="guide-term">RunService</span> позволяет запускать действия снова и снова во время игры, например плавное вращение.</li>
+          <li><span class="guide-term">PointLight</span> — источник света внутри детали.</li>
+          <li><span class="guide-term">Sound</span> — объект со звуком. Его свойство SoundId указывает, какой звук проиграть.</li>
+        </ul>
+        <h2>Как добавить звук</h2>
+        <ol>
+          <li>В Explorer выбери деталь, которая должна издавать звук.</li>
+          <li>Добавь внутрь неё объект Sound.</li>
+          <li>В Properties укажи SoundId доступного звука.</li>
+          <li>Положи Script в ту же деталь или следуй месту, указанному в карточке.</li>
+        </ol>
+        <p class="guide-callout">Чтобы подвижный объект не падал из-за физики, обычно включают <a class="guide-link" href="parts.html">Anchored</a>. Его всё равно можно двигать скриптом.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
