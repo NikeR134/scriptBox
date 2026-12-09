@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Инвентарь и предметы — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Инвентарь и предметы</h1>
+        <p class="guide-lead">Инвентарь хранит предметы игрока. В Roblox простые инструменты обычно создают как объект Tool и кладут в Backpack.</p>
+        <h2>Что такое Tool и Handle</h2>
+        <ul>
+          <li><span class="guide-term">Tool</span> — предмет, который игрок может хранить и брать в руки: фонарь, ключ или аптечка.</li>
+          <li><span class="guide-term">Handle</span> — деталь внутри Tool. Она нужна для большинства инструментов и показывает, за что персонаж держит предмет.</li>
+          <li><span class="guide-term">Backpack</span> — рюкзак игрока. Перемести Tool внутрь Backpack, чтобы игрок его получил.</li>
+          <li><span class="guide-term">StarterPack</span> — сюда кладут инструменты, которые игрок получает при появлении.</li>
+        </ul>
+        <h2>Сделать предмет для подбора</h2>
+        <ol>
+          <li>В Explorer создай Tool и назови его, например, Key.</li>
+          <li>Добавь внутрь Tool деталь Part с именем Handle.</li>
+          <li>Чтобы игрок нажимал E, добавь ProximityPrompt внутрь Handle.</li>
+          <li>Положи Tool в Workspace и добавь внутрь серверный Script из каталога.</li>
+        </ol>
+        <div class="guide-box">Когда игрок подбирает предмет, сервер перемещает его Tool в Backpack этого игрока. Для общей игры это важно: сервер решает, кому принадлежит предмет.</div>
+        <h2>Экипировать предмет кнопкой</h2>
+        <p>Кнопку интерфейса и её LocalScript положи в StarterGui. В примере укажи точное имя Tool из Backpack. Для выдачи аптечки или другого предмета сервер может клонировать шаблон из ServerStorage.</p>
+        <p class="guide-callout">Простые примеры каталога хранят собранные предметы только до выхода из сервера. Чтобы сохранять предметы между игровыми сессиями, нужна отдельная система DataStore.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
