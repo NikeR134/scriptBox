@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Магазин и покупки — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Магазин за Coins и Robux</h1>
+        <p class="guide-lead">Внутриигровые монеты и покупки за Robux — разные способы оплаты. В обоих случаях правила и выдачу предмета проверяет сервер.</p>
+        <h2>Магазин за внутриигровые Coins</h2>
+        <ol>
+          <li>Сделай кнопку для каждого товара в ScreenGui.</li>
+          <li>LocalScript отправляет серверу только имя товара через RemoteEvent.</li>
+          <li>Сервер сам находит цену, проверяет баланс и наличие предмета.</li>
+          <li>Если монет достаточно, сервер списывает их и выдаёт Tool из ServerStorage.</li>
+        </ol>
+        <p>Не отправляй цену с клиента: её можно подменить. Таблица товаров и цены должна находиться в серверном Script.</p>
+        <h2>Пропуск Game Pass за Robux</h2>
+        <p>Game Pass обычно покупают один раз. Создай его для своей игры, затем вызови PromptGamePassPurchase с его ID. Roblox сам покажет игроку системное окно и попросит подтвердить покупку. Сервер проверяет владение через UserOwnsGamePassAsync, прежде чем выдать бонус.</p>
+        <h2>Повторяемая покупка Developer Product</h2>
+        <p>Developer Product подходит для предмета, который можно покупать снова, например набора монет или аптечки. Кнопка вызывает PromptProductPurchase. Награду выдаёт только серверный ProcessReceipt после получения чека.</p>
+        <div class="guide-box">Не выдавай Robux-предмет по событию закрытия окна покупки: окно само по себе не доказывает, что покупка состоялась. Для Developer Product используй ProcessReceipt и сохраняй обработанные PurchaseId, чтобы чек не выдал награду повторно.</div>
+        <h2>Тестирование</h2>
+        <ul>
+          <li>Замени примерные ID на ID пропуска или товара, созданного именно для этой игры.</li>
+          <li>ProcessReceipt должен назначаться только в одном серверном Script.</li>
+          <li>Для проверки DataStore в Studio включи Studio Access to API Services у тестовой игры.</li>
+          <li>Настоящее окно покупки Roblox показывает цену и запрашивает подтверждение игрока.</li>
+        </ul>
+        <p class="guide-callout">Официальные инструкции Roblox: <a href="https://create.roblox.com/docs/production/monetization/game-passes">Game Passes</a>, <a href="https://create.roblox.com/docs/production/monetization/developer-products">Developer Products</a> и <a href="https://create.roblox.com/docs/scripting/security/client-server-boundary">проверка запросов клиента на сервере</a>.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
