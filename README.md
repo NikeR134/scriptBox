@@ -1,3 +1,21 @@
-# Scriptbox
+# Scriptbox — каталог скриптов для Roblox Studio
 
-Static website for browsing Roblox Studio scripts. The site uses only HTML, CSS, and JavaScript. Publish the contents of this folder with GitHub Pages from the `main` branch, root (`/`).
+Это статический сайт без установки программ и без сервера.
+
+## Как открыть
+
+Открой `index.html` в браузере.
+
+## Что умеет сайт
+
+- Разделы по задачам: персонаж, объекты, интерфейс, инвентарь, взаимодействие, онлайн-игра, магазин и игровая логика.
+- Поиск по названию, описанию, разделу и ключевым словам. Можно вводить несколько слов.
+- Пояснение, куда положить скрипт и что подготовить в Roblox Studio.
+- Просмотр и копирование кода.
+- Адаптация для телефона и компьютера.
+
+## Как добавить скрипт
+
+Открой `app.js`, добавь новый объект в массив `scripts` и укажи `id`, `category`, `title`, `description`, `tags`, `placement`, `setup`, `difficulty` и `code`.
+
+Для нового раздела добавь объект в массив `categories`. Укажи такой же `id` в поле `category` у его скриптов.
