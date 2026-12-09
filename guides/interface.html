@@ -19,8 +19,32 @@
           <li><span class="guide-term">ScreenGui</span> — папка-контейнер для элементов экрана.</li>
           <li><span class="guide-term">TextLabel</span> — надпись. Она подходит для счёта, таймера и подсказок.</li>
           <li><span class="guide-term">TextButton</span> — кнопка с текстом, которую игрок может нажать.</li>
+          <li><span class="guide-term">ImageButton</span> — кнопка-картинка. Можно нажать мышью, коснуться на телефоне или активировать с геймпада.</li>
+          <li><span class="guide-term">ImageLabel</span> — картинка на экране, которая сама по себе не является кнопкой.</li>
           <li><span class="guide-term">Frame</span> — панель, в которой можно расположить другие элементы.</li>
         </ul>
+        <h2>Открыть и закрыть своё окно</h2>
+        <ol>
+          <li>В StarterGui создай ScreenGui, а внутри него — Frame с содержимым окна.</li>
+          <li>Поставь у Frame свойство Visible = false, чтобы окно было скрыто при запуске.</li>
+          <li>Добавь TextButton или ImageButton и положи внутрь него LocalScript.</li>
+          <li>В скрипте найди Frame по имени и меняй его Visible на true или false при нажатии.</li>
+        </ol>
+        <p>Если в одном ScreenGui несколько экранов, помести их в Frame-контейнер. При выборе вкладки показывай одну страницу и скрывай остальные.</p>
+        <h2>Добавить свою иконку на кнопку</h2>
+        <ol>
+          <li>Открой Asset Manager в Roblox Studio и загрузи файл изображения. Для интерфейса подойдут, например, PNG или JPG.</li>
+          <li>После загрузки изображения скопируй его Asset ID.</li>
+          <li>Выбери ImageButton и вставь ID в свойство Image в виде rbxassetid://1234567890.</li>
+          <li>Чтобы картинка целиком помещалась в кнопку, поставь ScaleType = Fit.</li>
+          <li>Чтобы получить кликабельную иконку, выбери именно ImageButton, а не ImageLabel.</li>
+        </ol>
+        <pre class="guide-example">local button = script.Parent
+button.Image = "rbxassetid://1234567890"
+button.Activated:Connect(function()
+    print("Нажали на иконку")
+end)</pre>
+        <p class="guide-callout">Картинки из Asset Manager могут быть видны в игре после обработки Roblox. Подробнее: <a href="https://create.roblox.com/docs/studio/importer">загрузка через Importer</a>, <a href="https://create.roblox.com/docs/ui/buttons">кнопки с изображением</a>.</p>
         <h2>Как сделать надпись со счётом</h2>
         <ol>
           <li>В Explorer найди <span class="guide-term">StarterGui</span>.</li>
