@@ -890,6 +890,383 @@ scripts.push(
   addScript("ui-click-icon-sound", "ui", "Проиграть звук при нажатии на кнопку", "Локально проигрывает короткий щелчок, когда игрок нажимает кнопку интерфейса.", ["интерфейс", "звук", "ImageButton", "Activated", "Sound"], `local button = script.Parent\nlocal sound = button:WaitForChild("Sound")\nbutton.Activated:Connect(function()\n sound:Play()\nend)`, "LocalScript и Sound внутри кнопки", "Добавь Sound в ImageButton или TextButton. Выбери разрешённый SoundId в свойствах Sound."),
 );
 
+scripts.push(
+  addScript("ui-health-bar", "ui", "Показать полоску здоровья", "Создаёт полоску, которая уменьшается при получении урона и растёт при лечении персонажа.", ["интерфейс", "здоровье", "полоска", "Humanoid", "Health"], String.raw`local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local fill = script.Parent:WaitForChild("Fill")
+local function watch(character)
+    local humanoid = character:WaitForChild("Humanoid")
+    local function update()
+        local ratio = humanoid.Health / humanoid.MaxHealth
+        fill.Size = UDim2.new(math.clamp(ratio, 0, 1), 0, 1, 0)
+    end
+    humanoid.HealthChanged:Connect(update)
+    humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(update)
+    update()
+end
+player.CharacterAdded:Connect(watch)
+if player.Character then watch(player.Character) end`, "LocalScript внутри ScreenGui", "Создай Frame с именем HealthBar, а внутри него Frame Fill. Для Fill поставь AnchorPoint = (0, 0), Position = (0, 0), Size = (1, 0, 1, 0). Положи LocalScript внутрь HealthBar."),
+  addScript("ui-pause-menu", "ui", "Открыть меню паузы", "Клавиша Escape показывает меню паузы, а кнопка продолжения закрывает его.", ["интерфейс", "пауза", "Escape", "UserInputService", "меню"], String.raw`local UserInputService = game:GetService("UserInputService")
+local gui = script.Parent
+local panel = gui:WaitForChild("PausePanel")
+local resume = panel:WaitForChild("ResumeButton")
+panel.Visible = false
+UserInputService.InputBegan:Connect(function(input, processed)
+    if not processed and input.KeyCode == Enum.KeyCode.Escape then
+        panel.Visible = not panel.Visible
+    end
+end)
+resume.Activated:Connect(function()
+    panel.Visible = false
+end)`, "LocalScript внутри ScreenGui", "В StarterGui создай ScreenGui > Frame PausePanel > TextButton ResumeButton. Имена должны совпадать. Escape доступна на клавиатуре; для телефона добавь отдельную кнопку паузы."),
+  addScript("ui-confirm-exit", "ui", "Показать подтверждение выхода", "Открывает маленькое окно подтверждения, чтобы случайное нажатие не закрывало меню или не сбрасывало выбор.", ["интерфейс", "подтверждение", "окно", "кнопка", "Activated"], String.raw`local gui = script.Parent:FindFirstAncestorOfClass("ScreenGui")
+local openButton = script.Parent
+local dialog = gui:WaitForChild("ConfirmDialog")
+dialog.Visible = false
+openButton.Activated:Connect(function()
+    dialog.Visible = true
+end)
+dialog:WaitForChild("CancelButton").Activated:Connect(function()
+    dialog.Visible = false
+end)
+dialog:WaitForChild("ConfirmButton").Activated:Connect(function()
+    dialog.Visible = false
+    print("Игрок подтвердил действие")
+end)`, "LocalScript внутри кнопки действия", "Создай Frame ConfirmDialog и кнопки CancelButton и ConfirmButton. В обработчик подтверждения добавь нужное действие, например закрытие собственного окна или сброс уровня."),
+  addScript("ui-toast-message", "ui", "Показать всплывающее уведомление", "На несколько секунд показывает сообщение о найденном предмете, задании или награде.", ["интерфейс", "уведомление", "сообщение", "TextLabel", "таймер"], String.raw`local label = script.Parent:WaitForChild("Notice")
+local function showNotice(message)
+    label.Text = message
+    label.Visible = true
+    task.wait(3)
+    label.Visible = false
+end
+showNotice("Добро пожаловать!")`, "LocalScript внутри ScreenGui", "Добавь TextLabel с именем Notice и поставь Visible = false. Замени текст вызова showNotice на нужное сообщение."),
+  addScript("ui-volume-slider", "ui", "Настроить громкость ползунком", "Связывает ползунок интерфейса с общей громкостью звуков игры на устройстве игрока.", ["интерфейс", "звук", "громкость", "ползунок", "SoundService"], String.raw`local SoundService = game:GetService("SoundService")
+local slider = script.Parent:WaitForChild("Slider")
+local fill = slider:WaitForChild("Fill")
+local knob = slider:WaitForChild("Knob")
+slider.InputBegan:Connect(function(input)
+    if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+    local connection
+    connection = game:GetService("RunService").RenderStepped:Connect(function()
+        local x = math.clamp((input.Position.X - slider.AbsolutePosition.X) / slider.AbsoluteSize.X, 0, 1)
+        fill.Size = UDim2.new(x, 0, 1, 0)
+        knob.Position = UDim2.new(x, 0, 0.5, 0)
+        SoundService.Volume = x
+    end)
+    input.Changed:Connect(function()
+        if input.UserInputState == Enum.UserInputState.End then connection:Disconnect() end
+    end)
+end)`, "LocalScript внутри Frame настроек", "Создай Frame Slider с дочерними Frame Fill и Knob. Этот простой пример подходит для мыши и касания; настрой Minimum и Maximum по ширине ползунка."),
+  addScript("inventory-hotkey", "inventory", "Открыть рюкзак клавишей I", "Показывает или прячет собственное окно инвентаря клавишей I.", ["инвентарь", "рюкзак", "клавиша", "UserInputService", "интерфейс"], String.raw`local UserInputService = game:GetService("UserInputService")
+local window = script.Parent:WaitForChild("InventoryWindow")
+window.Visible = false
+UserInputService.InputBegan:Connect(function(input, processed)
+    if not processed and input.KeyCode == Enum.KeyCode.I then
+        window.Visible = not window.Visible
+    end
+end)`, "LocalScript внутри ScreenGui", "Положи Frame InventoryWindow и LocalScript внутрь ScreenGui в StarterGui. Для телефонов добавь ImageButton, который переключает Visible."),
+  addScript("inventory-icon-list", "inventory", "Показать предметы с иконками", "Рисует в собственном меню предметы рюкзака с названиями и картинками, заданными в таблице.", ["инвентарь", "иконки", "Tool", "ImageLabel", "Backpack"], String.raw`local player = game:GetService("Players").LocalPlayer
+local list = script.Parent:WaitForChild("ItemList")
+local template = list:WaitForChild("ItemTemplate")
+local icons = { Flashlight = "rbxassetid://1111111111", Key = "rbxassetid://2222222222" }
+local function refresh()
+    for _, child in list:GetChildren() do
+        if child:IsA("Frame") and child ~= template then child:Destroy() end
+    end
+    for _, item in player.Backpack:GetChildren() do
+        if item:IsA("Tool") then
+            local row = template:Clone()
+            row.Name = item.Name
+            row.Visible = true
+            row:WaitForChild("NameLabel").Text = item.Name
+            row:WaitForChild("Icon").Image = icons[item.Name] or ""
+            row.Parent = list
+        end
+    end
+end
+template.Visible = false
+player.Backpack.ChildAdded:Connect(refresh)
+player.Backpack.ChildRemoved:Connect(refresh)
+refresh()`, "LocalScript внутри Frame инвентаря", "Создай ItemList, внутри него скрытый Frame ItemTemplate, а в нём TextLabel NameLabel и ImageLabel Icon. Замени примерные asset ID на картинки своих предметов."),
+  addScript("inventory-drag-slots", "inventory", "Перетаскивать предметы между ячейками", "Позволяет перетаскивать кнопки с предметами между ячейками собственного интерфейса.", ["инвентарь", "перетаскивание", "ячейка", "GuiObject", "Drag"], String.raw`local UserInputService = game:GetService("UserInputService")
+local button = script.Parent
+local dragging = false
+local startPosition
+button.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        startPosition = input.Position
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - startPosition
+        button.Position = UDim2.new(button.Position.X.Scale, button.Position.X.Offset + delta.X, button.Position.Y.Scale, button.Position.Y.Offset + delta.Y)
+        startPosition = input.Position
+    end
+end)
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+end)`, "LocalScript внутри ImageButton ячейки", "Положи LocalScript внутрь ImageButton. Этот базовый пример двигает карточку; для обмена содержимым добавь проверку ячейки под курсором и обмен её данных."),
+  addScript("inventory-save-server", "inventory", "Сохранить список предметов игрока", "Сохраняет названия предметов в DataStore при выходе и выдаёт их при следующем входе.", ["инвентарь", "сохранение", "DataStore", "Backpack", "ServerStorage"], String.raw`local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local ServerStorage = game:GetService("ServerStorage")
+local store = DataStoreService:GetDataStore("SavedInventory_v1")
+local function save(player)
+    local names = {}
+    for _, container in { player.Backpack, player.Character } do
+        if container then
+            for _, item in container:GetChildren() do
+                if item:IsA("Tool") then table.insert(names, item.Name) end
+            end
+        end
+    end
+    pcall(function() store:SetAsync(tostring(player.UserId), names) end)
+end
+Players.PlayerAdded:Connect(function(player)
+    local ok, names = pcall(function() return store:GetAsync(tostring(player.UserId)) end)
+    if ok and type(names) == "table" then
+        for _, name in names do
+            local tool = ServerStorage:FindFirstChild(name)
+            if tool and tool:IsA("Tool") then tool:Clone().Parent = player:WaitForChild("Backpack") end
+        end
+    end
+end)
+Players.PlayerRemoving:Connect(save)
+game:BindToClose(function()
+    for _, player in Players:GetPlayers() do save(player) end
+end)`, "Script в ServerScriptService", "Включи Game Settings > Security > Enable Studio Access to API Services для теста. Храни шаблоны Tool в ServerStorage. Для серьёзной игры обрабатывай ошибки и не сохраняй предметы, которые нельзя вернуть."),
+  addScript("online-player-list", "online", "Показать список игроков сервера", "Обновляет прокручиваемый список имён, когда игроки заходят или выходят.", ["онлайн", "игроки", "список", "Players", "интерфейс"], String.raw`local Players = game:GetService("Players")
+local list = script.Parent:WaitForChild("PlayerList")
+local template = list:WaitForChild("NameTemplate")
+local function refresh()
+    for _, child in list:GetChildren() do
+        if child:IsA("TextLabel") and child ~= template then child:Destroy() end
+    end
+    for _, player in Players:GetPlayers() do
+        local row = template:Clone()
+        row.Text = player.DisplayName
+        row.Visible = true
+        row.Parent = list
+    end
+end
+template.Visible = false
+Players.PlayerAdded:Connect(refresh)
+Players.PlayerRemoving:Connect(refresh)
+refresh()`, "LocalScript внутри ScreenGui", "Создай ScrollingFrame PlayerList и скрытый TextLabel NameTemplate внутри него."),
+  addScript("online-round-start", "online", "Начать общий раунд", "Сервер начинает раунд, когда набралось достаточно игроков, и сообщает участникам о старте.", ["онлайн", "раунд", "сервер", "игроки", "RemoteEvent"], String.raw`local Players = game:GetService("Players")
+local MIN_PLAYERS = 2
+local started = false
+local function checkPlayers()
+    if not started and #Players:GetPlayers() >= MIN_PLAYERS then
+        started = true
+        print("Раунд начался!")
+        workspace:SetAttribute("RoundActive", true)
+    end
+end
+Players.PlayerAdded:Connect(checkPlayers)
+Players.PlayerRemoving:Connect(function()
+    if #Players:GetPlayers() < MIN_PLAYERS then
+        started = false
+        workspace:SetAttribute("RoundActive", false)
+    end
+end)
+checkPlayers()`, "Script в ServerScriptService", "Для примера нужны минимум два игрока. Включи Start Server и добавь игроков через Test. Здесь старт отмечается атрибутом RoundActive, который могут читать другие серверные скрипты."),
+  addScript("online-team-invite", "online", "Позвать игрока в команду", "Показывает игроку приглашение вступить в команду через стандартную функцию Roblox.", ["онлайн", "команда", "приглашение", "SocialService", "игрок"], String.raw`local SocialService = game:GetService("SocialService")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+script.Parent.Activated:Connect(function()
+    local ok, canInvite = pcall(function()
+        return SocialService:CanSendGameInviteAsync(player)
+    end)
+    if ok and canInvite then
+        pcall(function()
+            SocialService:PromptGameInvite(player)
+        end)
+    else
+        warn("Приглашение сейчас недоступно")
+    end
+end)`, "LocalScript внутри кнопки приглашения", "Системное окно приглашения доступно не во всех ситуациях и на всех платформах. Это приглашение в игру Roblox, а не собственное приглашение в команду внутри раунда."),
+  addScript("environment-breakable-block", "interaction", "Разрушить блок после нескольких ударов", "Считает касания киркой и временно убирает блок после заданного числа ударов.", ["окружение", "разрушение", "блок", "удар", "касание"], String.raw`local block = script.Parent
+local hits = 0
+local neededHits = 3
+local busy = false
+block.Touched:Connect(function(hit)
+    if busy or hit.Name ~= "PickaxeHitbox" then return end
+    busy = true
+    hits += 1
+    if hits >= neededHits then
+        block.Transparency = 1
+        block.CanCollide = false
+        task.wait(5)
+        hits = 0
+        block.Transparency = 0
+        block.CanCollide = true
+    end
+    task.wait(0.2)
+    busy = false
+end)`, "Script внутри разрушаемого блока", "Создай хитбокс инструмента с именем PickaxeHitbox. Серверный скрипт должен проверять, что удар пришёл от разрешённого инструмента, прежде чем менять блок."),
+  addScript("environment-spikes", "objects", "Поднимать шипы по таймеру", "Периодически выдвигает и прячет шипы как опасное препятствие на трассе.", ["окружение", "шипы", "ловушка", "TweenService", "паркур"], String.raw`local TweenService = game:GetService("TweenService")
+local spikes = script.Parent
+local hidden = spikes.Position
+local raised = hidden + Vector3.new(0, 4, 0)
+local info = TweenInfo.new(0.5)
+while true do
+    task.wait(2)
+    TweenService:Create(spikes, info, {Position = raised}):Play()
+    task.wait(1)
+    TweenService:Create(spikes, info, {Position = hidden}):Play()
+end`, "Script внутри закреплённой детали шипов", "Установи Anchored = true. Проверь, что шипы не перекрывают безопасную платформу. Чтобы наносить урон, добавь отдельный скрипт касания."),
+  addScript("environment-day-night", "objects", "Менять день и ночь", "Плавно повторяет смену времени суток в мире Roblox.", ["окружение", "день", "ночь", "Lighting", "время"], String.raw`local Lighting = game:GetService("Lighting")
+while true do
+    for minute = 0, 24 * 60 do
+        Lighting.ClockTime = (minute / 60) % 24
+        task.wait(0.1)
+    end
+end`, "Script в ServerScriptService", "Уменьши или увеличь задержку task.wait, чтобы изменить скорость смены дня. Значения ClockTime идут от 0 до 24."),
+  addScript("environment-rain-toggle", "objects", "Включать дождь по команде", "Создаёт простой дождевой эффект через ParticleEmitter и позволяет включать его атрибутом.", ["окружение", "погода", "дождь", "ParticleEmitter", "эффект"], String.raw`local emitter = script.Parent:WaitForChild("RainEmitter")
+emitter.Enabled = false
+script.Parent:GetAttributeChangedSignal("RainOn"):Connect(function()
+    emitter.Enabled = script.Parent:GetAttribute("RainOn") == true
+end)`, "Script внутри детали-источника дождя", "Добавь ParticleEmitter RainEmitter к невидимой детали над картой. Настрой Texture, Rate, Speed и Lifetime, затем установи атрибут RainOn в true или false другим скриптом."),
+  addScript("environment-timed-bridge", "interaction", "Убирать мост через таймер", "После нажатия кнопки мост исчезает на несколько секунд и затем возвращается.", ["окружение", "мост", "таймер", "кнопка", "CanCollide"], String.raw`local button = script.Parent
+local bridge = workspace:WaitForChild("TimedBridge")
+local busy = false
+button.Touched:Connect(function(hit)
+    local model = hit:FindFirstAncestorOfClass("Model")
+    if not model or not model:FindFirstChildOfClass("Humanoid") or busy then return end
+    busy = true
+    bridge.Transparency = 1
+    bridge.CanCollide = false
+    task.wait(4)
+    bridge.Transparency = 0
+    bridge.CanCollide = true
+    busy = false
+end)`, "Script внутри нажимной кнопки", "Создай мост с именем TimedBridge в Workspace. Кнопка должна быть отдельной деталью; можно заменить Touched на ProximityPrompt для взаимодействия клавишей E."),
+  addScript("progress-quest-touch", "gameplay", "Завершить простое задание", "Когда игрок касается цели, добавляет ему одну завершённую задачу и выводит сообщение в Output.", ["прогресс", "задание", "квест", "IntValue", "касание"], String.raw`local Players = game:GetService("Players")
+local goal = script.Parent
+local completed = {}
+goal.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local player = character and Players:GetPlayerFromCharacter(character)
+    if not player or completed[player] then return end
+    completed[player] = true
+    local stats = player:FindFirstChild("leaderstats")
+    local quests = stats and stats:FindFirstChild("Quests")
+    if quests then quests.Value += 1 end
+    print(player.Name .. " выполнил задание!")
+end)`, "Script внутри цели задания", "Создай IntValue Quests внутри leaderstats. Для разных заданий используй отдельные цели или уникальные ID заданий."),
+  addScript("progress-level-xp", "gameplay", "Добавить опыт и уровень", "Добавляет опыт игроку и повышает уровень, когда набран нужный порог.", ["прогресс", "опыт", "уровень", "XP", "leaderstats"], String.raw`local Players = game:GetService("Players")
+Players.PlayerAdded:Connect(function(player)
+    local stats = Instance.new("Folder")
+    stats.Name = "leaderstats"
+    stats.Parent = player
+    local level = Instance.new("IntValue")
+    level.Name = "Level"
+    level.Value = 1
+    level.Parent = stats
+    local xp = Instance.new("IntValue")
+    xp.Name = "XP"
+    xp.Value = 0
+    xp.Parent = stats
+    xp.Changed:Connect(function()
+        local needed = level.Value * 100
+        while xp.Value >= needed do
+            xp.Value -= needed
+            level.Value += 1
+            needed = level.Value * 100
+        end
+    end)
+end)`, "Script в ServerScriptService", "Чтобы начислить опыт, найди игрока на сервере и прибавь число к player.leaderstats.XP.Value. Для большой игры сохраняй прогресс через DataStore."),
+  addScript("progress-daily-reward", "gameplay", "Выдать ежедневную награду", "Раз в сутки добавляет монеты и записывает дату получения в DataStore.", ["прогресс", "ежедневная награда", "DataStore", "Coins", "сохранение"], String.raw`local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local store = DataStoreService:GetDataStore("DailyReward_v1")
+local function dayNumber()
+    return math.floor(os.time() / 86400)
+end
+Players.PlayerAdded:Connect(function(player)
+    local key = tostring(player.UserId)
+    local ok, lastDay = pcall(function() return store:GetAsync(key) end)
+    if not ok or lastDay == dayNumber() then return end
+    local stats = player:WaitForChild("leaderstats", 10)
+    local coins = stats and stats:FindFirstChild("Coins")
+    if not coins then return end
+    coins.Value += 50
+    pcall(function() store:SetAsync(key, dayNumber()) end)
+end)`, "Script в ServerScriptService", "Включи доступ к API Services и создай Coins в leaderstats до выдачи награды. Пример использует сутки по UTC; показывай игроку уведомление только после успешной выдачи."),
+  addScript("progress-save-checkpoint", "gameplay", "Сохранить чекпоинт игрока", "Запоминает номер достигнутого чекпоинта и возвращает игрока к нему после повторного входа.", ["прогресс", "чекпоинт", "DataStore", "сохранение", "возрождение"], String.raw`local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local store = DataStoreService:GetDataStore("Checkpoint_v1")
+local function load(player)
+    local ok, value = pcall(function() return store:GetAsync(tostring(player.UserId)) end)
+    player:SetAttribute("CheckpointNumber", ok and tonumber(value) or 0)
+end
+Players.PlayerAdded:Connect(load)
+Players.PlayerRemoving:Connect(function(player)
+    local value = player:GetAttribute("CheckpointNumber") or 0
+    pcall(function() store:SetAsync(player.UserId, value) end)
+end)`, "Script в ServerScriptService", "Этот скрипт загружает и сохраняет номер. При касании чекпоинта обновляй player:SetAttribute(\"CheckpointNumber\", номер), а при возрождении перемещай персонажа к соответствующей точке."),
+  addScript("shop-preview-item", "shop", "Показать превью товара", "Показывает картинку и описание выбранного товара в окне магазина до покупки.", ["магазин", "превью", "товар", "ImageLabel", "интерфейс"], String.raw`local preview = script.Parent:FindFirstAncestorOfClass("ScreenGui"):WaitForChild("Preview")
+local products = {
+    SpeedBoots = { image = "rbxassetid://1111111111", description = "Ботинки для быстрого бега" },
+    BlueCape = { image = "rbxassetid://2222222222", description = "Синий плащ для персонажа" },
+}
+script.Parent.Activated:Connect(function()
+    local item = products["SpeedBoots"]
+    preview.Icon.Image = item.image
+    preview.Description.Text = item.description
+    preview.Visible = true
+end)`, "LocalScript внутри кнопки товара", "Создай Frame Preview с ImageLabel Icon и TextLabel Description. Для каждой кнопки подставь собственное имя товара и добавь его в таблицу products."),
+  addScript("shop-color-picker", "shop", "Выбрать цвет предмета", "Меняет цвет превью предмета при выборе одной из цветных кнопок магазина.", ["магазин", "цвет", "скин", "выбор", "интерфейс"], String.raw`local preview = script.Parent:FindFirstAncestorOfClass("ScreenGui"):WaitForChild("ItemPreview")
+local color = script.Parent:GetAttribute("ItemColor")
+if typeof(color) == "Color3" then
+    preview.BackgroundColor3 = color
+end`, "LocalScript внутри кнопки цвета", "Создай Frame ItemPreview. Для каждой кнопки добавь атрибут ItemColor типа Color3 через Attributes в Roblox Studio."),
+  addScript("shop-confirm-buy", "shop", "Подтвердить покупку в магазине", "Сначала показывает окно подтверждения, а затем отправляет серверу запрос о выбранном товаре.", ["магазин", "покупка", "подтверждение", "RemoteEvent", "интерфейс"], String.raw`local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local request = ReplicatedStorage:WaitForChild("BuyItem")
+local gui = script.Parent:FindFirstAncestorOfClass("ScreenGui")
+local dialog = gui:WaitForChild("ConfirmPurchase")
+local selectedItem = "SpeedBoots"
+dialog.Visible = false
+script.Parent.Activated:Connect(function()
+    dialog.Visible = true
+end)
+dialog:WaitForChild("Cancel").Activated:Connect(function()
+    dialog.Visible = false
+end)
+dialog:WaitForChild("Confirm").Activated:Connect(function()
+    dialog.Visible = false
+    request:FireServer(selectedItem)
+end)`, "LocalScript внутри кнопки покупки", "Создай RemoteEvent BuyItem в ReplicatedStorage и кнопки Cancel и Confirm в окне ConfirmPurchase. Сервер обязан сам проверять цену, баланс и наличие товара."),
+  addScript("shop-owned-items-save", "shop", "Сохранить купленные предметы", "Сохраняет список покупок игрока в DataStore, чтобы выданные предметы можно было вернуть при следующем входе.", ["магазин", "покупки", "сохранение", "DataStore", "инвентарь"], String.raw`local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local ServerStorage = game:GetService("ServerStorage")
+local store = DataStoreService:GetDataStore("OwnedItems_v1")
+Players.PlayerAdded:Connect(function(player)
+    local ok, owned = pcall(function() return store:GetAsync(tostring(player.UserId)) end)
+    if not ok or type(owned) ~= "table" then return end
+    for _, name in owned do
+        local item = ServerStorage:FindFirstChild(name)
+        if item and item:IsA("Tool") then item:Clone().Parent = player:WaitForChild("Backpack") end
+    end
+end)
+local function saveOwned(player, itemName)
+    pcall(function()
+        store:UpdateAsync(tostring(player.UserId), function(old)
+            old = type(old) == "table" and old or {}
+            if not table.find(old, itemName) then table.insert(old, itemName) end
+            return old
+        end)
+    end)
+end
+ServerStorage:WaitForChild("PurchaseConfirmed").Event:Connect(function(player, itemName)
+    if typeof(player) == "Instance" and player:IsA("Player") and type(itemName) == "string" and ServerStorage:FindFirstChild(itemName) then
+        saveOwned(player, itemName)
+    end
+end)`, "Script в ServerScriptService", "Добавь BindableEvent PurchaseConfirmed в ServerStorage, рядом с шаблонами Tool. Серверный обработчик магазина вызывает PurchaseConfirmed:Fire(player, itemName) только после проверки оплаты. Не принимай список покупок от клиента."),
+);
+
 const nav = document.querySelector("#category-nav");
 const grid = document.querySelector("#script-grid");
 const searchInput = document.querySelector("#script-search");
@@ -930,6 +1307,12 @@ const guideTermLinks = [
   { pattern: /\b(Touched|ClickDetector|ProximityPrompt)\b/gi, page: "interactions.html" },
   { pattern: /\b(TweenService|RunService|Vector3|CFrame|PointLight|SoundId|Sound)\b/gi, page: "objects.html" },
   { pattern: /\b(ScreenGui|TextLabel|TextButton|ImageButton|ImageLabel|Frame|Image|ScaleType|UIScale|Activated|Asset Manager)\b/gi, page: "interface.html" },
+  { pattern: /\b(Health|Humanoid|здоровье|полоска здоровья|пауза|громкость|уведомление)\b/gi, page: "interface.html" },
+  { pattern: /\b(Tool|Backpack|ServerStorage|инвентарь|ячейка|предмет)\b/gi, page: "inventory.html" },
+  { pattern: /\b(DataStore|сохранение|опыт|уровень|задание|чекпоинт|Coins)\b/gi, page: "leaderboard.html" },
+  { pattern: /\b(SocialService|RemoteEvent|раунд|команда|онлайн)\b/gi, page: "multiplayer.html" },
+  { pattern: /\b(Lighting|ParticleEmitter|TweenService|погода|шипы|мост)\b/gi, page: "objects.html" },
+  { pattern: /\b(магазин|покупка|товар|DataStore|скин)\b/gi, page: "shop.html" },
 ];
 
 function linkGuideTerms(value) {
@@ -1076,5 +1459,6 @@ document.addEventListener("keydown", (event) => {
 });
 
 render();
+
 
 
