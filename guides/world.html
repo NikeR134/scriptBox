@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Окружение и взаимодействия — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Связанные примеры</div>
+        <h1>NPC, события и безопасные места</h1>
+        <p class="guide-lead">Серверные примеры меняют мир сразу для всех, а LocalScript показывает каждому игроку его диалог или уведомление.</p>
+        <h2>Разговор с NPC</h2>
+        <p>Добавь ProximityPrompt к NPC и строковый атрибут Dialogue с фразой персонажа. LocalScript в StarterPlayerScripts ловит нажатие E и показывает Panel из DialogueGui. В панели нужны DialogueText и CloseButton.</p>
+        <h2>Дверь с ключ-картой</h2>
+        <p>Создай Tool BlueKeycard и добавь ProximityPrompt в дверь. Серверный Script проверяет Tool в Backpack или у персонажа. Открытие меняет CanCollide и Transparency, поэтому его видят все.</p>
+        <h2>Случайные события карты</h2>
+        <p>Скрипт «Запускать случайное событие карты» меняет атрибут WorldEvent раз в 30 секунд. Другие скрипты могут слушать GetAttributeChangedSignal и включать препятствие, бонус или надпись. В примере событие Туман также меняет Lighting.FogEnd.</p>
+        <h2>Безопасная зона и опасность</h2>
+        <ol>
+          <li>Создай прозрачный Anchored Part без столкновений. Он должен иметь CanQuery = true.</li>
+          <li>Положи в него «Защитить игрока в безопасной зоне». Пока персонаж внутри, скрипт выставляет SafeZone.</li>
+          <li>В лаву или опасную деталь положи «Не наносить урон в безопасной зоне». Перед уроном он проверяет этот атрибут.</li>
+        </ol>
+        <p class="guide-callout">Для новых объектов проверь имена, атрибуты и места скриптов. Если имя в коде отличается от имени в Explorer, скрипт не найдёт объект.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>

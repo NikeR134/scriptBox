@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Навыки и прогресс — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Связанные примеры</div>
+        <h1>Навыки, достижения и сохранение этапов</h1>
+        <p class="guide-lead">Прогресс объединяет числа игрока, серверные проверки и сохранение через DataStore. Интерфейс отправляет просьбу, а сервер решает, можно ли выдать награду.</p>
+        <h2>Дерево навыков</h2>
+        <p>Создай RemoteEvent UnlockSkill в ReplicatedStorage и IntValue SkillPoints у игрока. Кнопка LocalScript «Кнопка просит открыть навык» отправляет имя навыка серверу. Script «Открыть навык за очки» сверяет название с таблицей, проверяет цену и нужный предыдущий навык, затем тратит очки.</p>
+        <p>Чтобы дать игроку очки за уровень, добавь это к серверной системе уровней. Не разрешай LocalScript самому менять SkillPoints: игрок может изменить клиентские значения.</p>
+        <h2>Достижения и ежедневная серия</h2>
+        <p>Для значка создай Badge через Creator Dashboard, вставь его ID в пример и запускай проверку на сервере после выполнения цели. Значок должен принадлежать создателю игры.</p>
+        <p>Серия ежедневных наград хранит день последнего получения и длину серии в DataStore. Включи Studio Access to API Services для тестирования и сначала создай Coins в leaderstats. Пример выдаёт больше монет за последовательные дни, но обрывает серию после пропуска.</p>
+        <h2>Сохранить чекпоинт и появляться там</h2>
+        <ol>
+          <li>Создай Workspace > Checkpoints и детали Stage1, Stage2, Stage3.</li>
+          <li>У каждой детали добавь числовой атрибут StageNumber с соответствующим номером.</li>
+          <li>Положи «Сохранить касание чекпоинта» в каждую деталь, а «Возрождать у сохранённого чекпоинта» — в ServerScriptService.</li>
+          <li>Оба скрипта используют один DataStore SavedStage_v1. Первый записывает новый этап, второй загружает его при входе и перемещает персонажа.</li>
+        </ol>
+        <p class="guide-callout">Не обращайся к DataStore каждый кадр. Используй его для важных событий и обрабатывай ошибки записи. Для крупных игр добавь повтор попытки и защиту от повторного начисления награды.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>

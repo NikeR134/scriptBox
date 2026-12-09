@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Лобби, раунды и зрители — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Связанные примеры</div>
+        <h1>Игра с лобби и раундами</h1>
+        <p class="guide-lead">Эти примеры работают вместе: сервер ждёт игроков, считает время, переносит участников на арену, следит за выбыванием и сообщает, кто победил.</p>
+        <h2>1. Подготовь места появления</h2>
+        <ol>
+          <li>В Workspace создай Anchored Part с именем <strong>LobbySpawn</strong>. Это место ожидания и возвращения после раунда.</li>
+          <li>В Workspace создай Folder <strong>ArenaSpawns</strong>. Положи в неё одну или несколько Anchored деталей, например Arena1 и Arena2. Отключи CanCollide, чтобы игрок не спотыкался о маркеры.</li>
+          <li>На арене расставь препятствия и финиш. Пока финиш сам по себе не назначает победителя: раунд выигрывает последний оставшийся участник.</li>
+        </ol>
+        <h2>2. Свяжи скрипты</h2>
+        <ul>
+          <li><strong>Управлять раундами лобби и арены</strong> — Script в ServerScriptService. Это главный скрипт. В нём можно изменить минимальное число игроков, длину ожидания и длительность раунда.</li>
+          <li><strong>Показать состояние раунда</strong> — LocalScript внутри TextLabel в StarterGui. Он читает атрибуты RoundMessage и RoundSeconds, которые задаёт главный скрипт.</li>
+          <li><strong>Следить за игроками после выбывания</strong> — LocalScript в StarterPlayerScripts. Он следит за RoundAlive: камера выбывшего переключается на живого участника.</li>
+          <li><strong>Показать таблицу результатов</strong> — LocalScript внутри ScreenGui. Он показывает RoundWins, который сервер увеличивает за победу.</li>
+          <li><strong>Распределить игроков по командам</strong> — дополнительный Script в ServerScriptService. Добавь его, если хочешь команды. В текущем простом раунде команда не влияет на победу.</li>
+        </ul>
+        <h2>3. Проверь в Roblox Studio</h2>
+        <ol>
+          <li>Открой вкладку Test и выбери Start Server, затем добавь двух игроков через Start Player.</li>
+          <li>Убедись, что оба появляются у LobbySpawn, видят отсчёт и переносятся к ArenaSpawns.</li>
+          <li>Умри одним персонажем: он вернётся в лобби, а камера сможет смотреть за оставшимися.</li>
+          <li>Когда останется один участник, он получит RoundWins. После короткого показа результатов игроки вернутся в лобби.</li>
+        </ol>
+        <p class="guide-callout">Для настоящей игры сохраняй победы через DataStore и проверяй все награды на сервере. Текущий RoundWins существует только на сервере до перезапуска.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>

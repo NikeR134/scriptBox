@@ -1267,6 +1267,424 @@ ServerStorage:WaitForChild("PurchaseConfirmed").Event:Connect(function(player, i
 end)`, "Script в ServerScriptService", "Добавь BindableEvent PurchaseConfirmed в ServerStorage, рядом с шаблонами Tool. Серверный обработчик магазина вызывает PurchaseConfirmed:Fire(player, itemName) только после проверки оплаты. Не принимай список покупок от клиента."),
 );
 
+scripts.push(
+  addScript("ui-minimap-marker", "ui", "Показать игрока на мини-карте", "Двигает значок игрока по мини-карте, сопоставляя его координаты X и Z с границами игровой зоны.", ["интерфейс", "мини-карта", "позиция", "игрок", "ViewportSize"], String.raw`local player = game:GetService("Players").LocalPlayer
+local map = script.Parent:WaitForChild("MapArea")
+local marker = map:WaitForChild("PlayerMarker")
+local minX, maxX = -250, 250
+local minZ, maxZ = -250, 250
+game:GetService("RunService").RenderStepped:Connect(function()
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local x = math.clamp((root.Position.X - minX) / (maxX - minX), 0, 1)
+    local y = math.clamp((root.Position.Z - minZ) / (maxZ - minZ), 0, 1)
+    marker.Position = UDim2.fromScale(x, y)
+end)`, "LocalScript внутри ScreenGui мини-карты", "Создай Frame MapArea с изображением карты и дочерним ImageLabel PlayerMarker. Измени границы minX, maxX, minZ и maxZ под размеры своей карты. Скрипт показывает только положение игрока; картинку карты добавь самостоятельно."),
+  addScript("ui-stamina-sprint", "ui", "Бег с полоской выносливости", "Удерживание Shift ускоряет персонажа и расходует выносливость; после отпускания энергия постепенно восстанавливается.", ["интерфейс", "выносливость", "бег", "Shift", "полоска"], String.raw`local UserInputService = game:GetService("UserInputService")
+local player = game:GetService("Players").LocalPlayer
+local fill = script.Parent:WaitForChild("StaminaBar"):WaitForChild("Fill")
+local stamina, maxStamina = 100, 100
+local sprinting = false
+UserInputService.InputBegan:Connect(function(input, processed)
+    if not processed and input.KeyCode == Enum.KeyCode.LeftShift then sprinting = true end
+end)
+UserInputService.InputEnded:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.LeftShift then sprinting = false end
+end)
+game:GetService("RunService").RenderStepped:Connect(function(dt)
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        if sprinting and stamina > 0 then
+            stamina = math.max(0, stamina - 25 * dt)
+            humanoid.WalkSpeed = 24
+        else
+            stamina = math.min(maxStamina, stamina + 15 * dt)
+            humanoid.WalkSpeed = 16
+            if stamina <= 0 then sprinting = false end
+        end
+    end
+    fill.Size = UDim2.new(stamina / maxStamina, 0, 1, 0)
+end)`, "LocalScript внутри ScreenGui", "Создай StaminaBar с дочерним Frame Fill. Это учебный локальный пример: в соревновательной игре скорость и запас выносливости нужно проверять и менять на сервере."),
+  addScript("ui-mobile-settings", "ui", "Подстроить меню настроек для телефона", "Уменьшает меню на узком экране и переключает настройки через кнопки, удобные для касания.", ["интерфейс", "телефон", "настройки", "UIScale", "Activated"], String.raw`local camera = workspace.CurrentCamera
+local panel = script.Parent:WaitForChild("SettingsPanel")
+local scale = panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+scale.Parent = panel
+local function resize()
+    scale.Scale = camera.ViewportSize.X < 700 and 0.8 or 1
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
+resize()
+panel:WaitForChild("CloseButton").Activated:Connect(function()
+    panel.Visible = false
+end)
+panel:WaitForChild("MusicButton").Activated:Connect(function()
+    local sound = game:GetService("SoundService")
+    sound.Volume = sound.Volume > 0 and 0 or 0.5
+end)`, "LocalScript внутри ScreenGui", "Создай SettingsPanel, CloseButton и MusicButton. Используй Activated, чтобы кнопка работала мышью, касанием и геймпадом. Связанный пример громкости находится в разделе интерфейса."),
+  addScript("inventory-swap-slots", "inventory", "Менять предметы местами в ячейках", "Перетаскивание меняет местами названия и картинки двух ячеек собственного инвентаря.", ["инвентарь", "перетаскивание", "ячейки", "ImageButton", "предметы"], String.raw`local UserInputService = game:GetService("UserInputService")
+local grid = script.Parent
+local cells = {}
+for _, cell in grid:GetChildren() do
+    if cell:IsA("ImageButton") then table.insert(cells, cell) end
+end
+local function getCellAt(position)
+    for _, cell in cells do
+        local p, s = cell.AbsolutePosition, cell.AbsoluteSize
+        if position.X >= p.X and position.X <= p.X + s.X and position.Y >= p.Y and position.Y <= p.Y + s.Y then return cell end
+    end
+end
+for _, cell in cells do
+    cell.InputEnded:Connect(function(input)
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+        local target = getCellAt(input.Position)
+        if not target or target == cell then return end
+        cell.ItemName.Value, target.ItemName.Value = target.ItemName.Value, cell.ItemName.Value
+        cell.Image, target.Image = target.Image, cell.Image
+    end)
+end`, "LocalScript внутри Frame ItemGrid", "Создай несколько ImageButton-ячеек. В каждой ячейке добавь StringValue ItemName и задай Image. Пример переставляет только видимые данные интерфейса; реальное содержимое инвентаря должен хранить и проверять сервер."),
+  addScript("progress-skill-unlock", "gameplay", "Открыть навык за очки", "Сервер проверяет стоимость и предварительный навык, прежде чем открыть новый узел дерева навыков.", ["прогресс", "дерево навыков", "очки навыков", "RemoteEvent", "сервер"], String.raw`local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local request = ReplicatedStorage:WaitForChild("UnlockSkill")
+local skills = { DoubleJump = { cost = 2, needs = "" }, Dash = { cost = 3, needs = "DoubleJump" } }
+request.OnServerEvent:Connect(function(player, skillName)
+    local skill = skills[skillName]
+    local stats = player:FindFirstChild("leaderstats")
+    local points = stats and stats:FindFirstChild("SkillPoints")
+    if not skill or not points or points.Value < skill.cost then return end
+    if skill.needs ~= "" and player:GetAttribute("Skill_" .. skill.needs) ~= true then return end
+    if player:GetAttribute("Skill_" .. skillName) then return end
+    points.Value -= skill.cost
+    player:SetAttribute("Skill_" .. skillName, true)
+end)`, "Script в ServerScriptService", "Создай RemoteEvent UnlockSkill в ReplicatedStorage и IntValue SkillPoints у игрока. Кнопка навыка вызывает UnlockSkill:FireServer(\"DoubleJump\"). Сервер сам проверяет очки и связи в дереве."),
+  addScript("progress-skill-button", "gameplay", "Кнопка просит открыть навык", "Передаёт серверу имя выбранного навыка; проверка и списание очков выполняются связанным серверным скриптом.", ["прогресс", "дерево навыков", "кнопка", "RemoteEvent", "интерфейс"], String.raw`local request = game:GetService("ReplicatedStorage"):WaitForChild("UnlockSkill")
+script.Parent.Activated:Connect(function()
+    request:FireServer("DoubleJump")
+end)`, "LocalScript внутри кнопки навыка", "Поставь рядом серверный пример «Открыть навык за очки». Для другой кнопки замени DoubleJump на имя другого навыка из серверной таблицы."),
+  addScript("progress-award-badge", "gameplay", "Выдать значок за достижение цели", "Когда игрок касается финиша, Roblox выдаёт ему выбранный значок достижений.", ["прогресс", "достижение", "BadgeService", "финиш", "награда"], String.raw`local Players = game:GetService("Players")
+local BadgeService = game:GetService("BadgeService")
+local BADGE_ID = 1234567890
+local busy = {}
+script.Parent.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local player = character and Players:GetPlayerFromCharacter(character)
+    if not player or busy[player] then return end
+    busy[player] = true
+    local ok, hasBadge = pcall(function() return BadgeService:UserHasBadgeAsync(player.UserId, BADGE_ID) end)
+    if ok and not hasBadge then
+        pcall(function() BadgeService:AwardBadgeAsync(player.UserId, BADGE_ID) end)
+    end
+    task.wait(2)
+    busy[player] = nil
+end)`, "Script внутри финишной детали", "Создай значок в панели Creator Dashboard и замени BADGE_ID на его число. Опубликуй игру и проверь, что значок принадлежит создателю игры."),
+  addScript("progress-daily-streak", "gameplay", "Продолжить серию ежедневных наград", "Увеличивает серию дней и выдаёт монеты; если день пропущен, серия начинается заново.", ["прогресс", "серия", "ежедневная награда", "DataStore", "Coins"], String.raw`local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local store = DataStoreService:GetDataStore("DailyStreak_v1")
+local function today() return math.floor(os.time() / 86400) end
+Players.PlayerAdded:Connect(function(player)
+    local key = tostring(player.UserId)
+    local ok, data = pcall(function() return store:GetAsync(key) end)
+    if not ok then return end
+    data = type(data) == "table" and data or { day = -2, streak = 0 }
+    if data.day == today() then return end
+    local streak = data.day == today() - 1 and data.streak + 1 or 1
+    local stats = player:WaitForChild("leaderstats", 10)
+    local coins = stats and stats:FindFirstChild("Coins")
+    if not coins then return end
+    local saved = pcall(function() store:SetAsync(key, { day = today(), streak = streak }) end)
+    if not saved then return end
+    coins.Value += 25 * math.min(streak, 7)
+    player:SetAttribute("DailyStreak", streak)
+end)`, "Script в ServerScriptService", "Включи Studio Access to API Services и создай Coins в leaderstats заранее. Награда зависит от числа дней подряд и ограничена семью днями."),
+  addScript("progress-checkpoint-respawn", "gameplay", "Возрождать у сохранённого чекпоинта", "Загружает номер этапа игрока и переносит его к соответствующей точке после появления персонажа.", ["прогресс", "чекпоинт", "DataStore", "возрождение", "сохранение"], String.raw`local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local store = DataStoreService:GetDataStore("SavedStage_v1")
+local stages = workspace:WaitForChild("Checkpoints")
+Players.PlayerAdded:Connect(function(player)
+    local ok, stageNumber = pcall(function() return store:GetAsync(tostring(player.UserId)) end)
+    player:SetAttribute("StageNumber", ok and tonumber(stageNumber) or 1)
+    player.CharacterAdded:Connect(function(character)
+        task.wait(0.2)
+        local spawnPart = stages:FindFirstChild("Stage" .. tostring(player:GetAttribute("StageNumber")))
+        if spawnPart then character:PivotTo(spawnPart.CFrame + Vector3.new(0, 4, 0)) end
+    end)
+end)`, "Script в ServerScriptService", "Создай Workspace > Checkpoints и детали Stage1, Stage2 и далее. Вместе используй «Сохранить касание чекпоинта»: он обновляет StageNumber и DataStore."),
+  addScript("progress-checkpoint-touch-save", "gameplay", "Сохранить касание чекпоинта", "Записывает номер достигнутого этапа в атрибут игрока и DataStore для связанного скрипта возрождения.", ["прогресс", "чекпоинт", "сохранение", "DataStore", "касание"], String.raw`local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local store = DataStoreService:GetDataStore("SavedStage_v1")
+local checkpoint = script.Parent
+local number = checkpoint:GetAttribute("StageNumber")
+checkpoint.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local player = character and Players:GetPlayerFromCharacter(character)
+    if not player or type(number) ~= "number" or number <= (player:GetAttribute("StageNumber") or 1) then return end
+    player:SetAttribute("StageNumber", number)
+    pcall(function() store:SetAsync(tostring(player.UserId), number) end)
+end)`, "Script внутри каждой точки Checkpoints", "На каждой точке создай числовой атрибут StageNumber, например 2. Совмести имя детали с ним: Stage2. Положи рядом серверный пример «Возрождать у сохранённого чекпоинта»."),
+  addScript("world-npc-dialogue", "interaction", "Показать диалог NPC рядом с ним", "При нажатии E открывает собственное окно и показывает фразу, записанную в атрибуте ProximityPrompt.", ["окружение", "NPC", "диалог", "ProximityPrompt", "интерфейс"], String.raw`local prompt = script.Parent:WaitForChild("ProximityPrompt")
+local gui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("DialogueGui")
+local panel = gui:WaitForChild("Panel")
+local text = panel:WaitForChild("DialogueText")
+panel.Visible = false
+prompt.Triggered:Connect(function()
+    text.Text = prompt:GetAttribute("Dialogue") or "Привет!"
+    panel.Visible = true
+end)
+panel:WaitForChild("CloseButton").Activated:Connect(function()
+    panel.Visible = false
+end)`, "LocalScript в StarterPlayerScripts", "Добавь ProximityPrompt к NPC и строковый атрибут Dialogue с текстом. Создай StarterGui > DialogueGui > Panel > DialogueText и CloseButton. Для нескольких NPC можно менять атрибут у каждого Prompt."),
+  addScript("world-keycard-door", "interaction", "Открыть дверь ключ-картой", "Открывает дверь по E, только если у игрока есть Tool с именем BlueKeycard в руках или рюкзаке.", ["окружение", "дверь", "ключ-карта", "Tool", "ProximityPrompt"], String.raw`local prompt = script.Parent:WaitForChild("ProximityPrompt")
+local door = script.Parent
+local opened = false
+prompt.Triggered:Connect(function(player)
+    if opened then return end
+    local backpack = player:FindFirstChild("Backpack")
+    local hasCard = (backpack and backpack:FindFirstChild("BlueKeycard")) or (player.Character and player.Character:FindFirstChild("BlueKeycard"))
+    if not hasCard then return end
+    opened = true
+    door.CanCollide = false
+    door.Transparency = 0.7
+    prompt.Enabled = false
+end)`, "Script внутри двери вместе с ProximityPrompt", "Создай Tool BlueKeycard и выдай его игроку. Добавь ProximityPrompt в дверь. Сервер проверяет рюкзак и персонажа, поэтому клиент не может просто включить проход."),
+  addScript("world-random-event", "objects", "Запускать случайное событие карты", "Раз в некоторое время выбирает событие и записывает его название в общий атрибут для других скриптов и интерфейса.", ["окружение", "случайное событие", "карта", "онлайн", "Lighting"], String.raw`local events = { "Спокойно", "Туман", "Ускорение", "Дождь" }
+local Lighting = game:GetService("Lighting")
+while true do
+    task.wait(30)
+    local eventName = events[math.random(1, #events)]
+    workspace:SetAttribute("WorldEvent", eventName)
+    Lighting.FogEnd = eventName == "Туман" and 80 or 100000
+    print("Событие карты: " .. eventName)
+end`, "Script в ServerScriptService", "Другой скрипт или LocalScript может следить за workspace:GetAttributeChangedSignal(\"WorldEvent\") и показывать название игрокам. Здесь Туман реально меняет дальность видимости."),
+  addScript("world-safe-zone", "interaction", "Защитить игрока в безопасной зоне", "Пока персонаж находится внутри зоны, его атрибут SafeZone включён; уронные скрипты могут это учитывать.", ["окружение", "безопасная зона", "урон", "персонаж", "онлайн"], String.raw`local Players = game:GetService("Players")
+local zone = script.Parent
+local inside = {}
+while true do
+    local nowInside = {}
+    for _, part in workspace:GetPartsInPart(zone) do
+        local character = part:FindFirstAncestorOfClass("Model")
+        local player = character and Players:GetPlayerFromCharacter(character)
+        if player then nowInside[player] = character end
+    end
+    for player, character in nowInside do character:SetAttribute("SafeZone", true) end
+    for player, character in inside do
+        if not nowInside[player] and character.Parent then character:SetAttribute("SafeZone", false) end
+    end
+    inside = nowInside
+    task.wait(0.2)
+end)`, "Script внутри прозрачной детали зоны", "Поставь Anchored = true, CanCollide = false, CanQuery = true и Transparency = 1. Связанный скрипт «Не наносить урон в безопасной зоне» проверяет атрибут SafeZone."),
+  addScript("world-safe-zone-damage", "interaction", "Не наносить урон в безопасной зоне", "Пример урона сначала проверяет атрибут SafeZone, чтобы защищённые игроки не получали повреждений.", ["окружение", "безопасная зона", "урон", "Humanoid", "проверка"], String.raw`local lava = script.Parent
+local busy = {}
+lava.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or character:GetAttribute("SafeZone") == true or busy[character] then return end
+    busy[character] = true
+    humanoid:TakeDamage(10)
+    task.wait(1)
+    busy[character] = nil
+end)`, "Script внутри лавы или уронной детали", "Положи отдельно скрипт зоны в безопасную область. Этот скрипт внутри опасности проверяет установленный им атрибут и наносит урон раз в секунду."),
+  addScript("round-manager", "multiplayer", "Управлять раундами лобби и арены", "Ждёт игроков, запускает отсчёт, переносит участников на арену и объявляет победителя последнего оставшегося игрока.", ["онлайн", "лобби", "раунд", "арена", "победитель", "телепорт"], String.raw`local Players = game:GetService("Players")
+local MIN_PLAYERS, WAIT_TIME, ROUND_TIME = 2, 10, 90
+local lobby = workspace:WaitForChild("LobbySpawn")
+local spawns = workspace:WaitForChild("ArenaSpawns"):GetChildren()
+local alive = {}
+Players.PlayerAdded:Connect(function(player)
+    player:SetAttribute("RoundAlive", false)
+    player.CharacterAdded:Connect(function(character)
+        if workspace:GetAttribute("RoundStatus") == "Игра" and player:GetAttribute("RoundAlive") ~= true then
+            task.wait(0.1)
+            character:PivotTo(lobby.CFrame + Vector3.new(0, 4, 0))
+        end
+    end)
+end)
+local function setState(state, seconds, message)
+    workspace:SetAttribute("RoundStatus", state)
+    workspace:SetAttribute("RoundSeconds", seconds or 0)
+    workspace:SetAttribute("RoundMessage", message or state)
+end
+local function alivePlayers()
+    local list = {}
+    for player in alive do if player.Parent == Players then table.insert(list, player) end end
+    return list
+end
+local function sendTo(player, part)
+    if player.Character then player.Character:PivotTo(part.CFrame + Vector3.new(0, 4, 0)) end
+end
+local function runRound()
+    table.clear(alive)
+    local participants = Players:GetPlayers()
+    for _, player in participants do
+        alive[player] = true
+        player:SetAttribute("RoundAlive", true)
+    end
+    for index, player in participants do
+        local spawnPart = spawns[((index - 1) % #spawns) + 1]
+        sendTo(player, spawnPart)
+        local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid then humanoid.Died:Once(function() alive[player] = nil; player:SetAttribute("RoundAlive", false) end) end
+    end
+    setState("Игра", ROUND_TIME, "Раунд начался!")
+    for seconds = ROUND_TIME, 1, -1 do
+        local remaining = alivePlayers()
+        if #remaining <= 1 then break end
+        setState("Игра", seconds, "Игроков осталось: " .. #remaining)
+        task.wait(1)
+    end
+    local remaining = alivePlayers()
+    local winner = #remaining == 1 and remaining[1] or nil
+    if winner then
+        winner:SetAttribute("RoundWins", (winner:GetAttribute("RoundWins") or 0) + 1)
+        setState("Итоги", 5, "Победитель: " .. winner.DisplayName)
+    else
+        setState("Итоги", 5, "Раунд завершён без победителя")
+    end
+    task.wait(5)
+    for _, player in participants do
+        if player.Parent == Players then
+            alive[player] = nil
+            player:SetAttribute("RoundAlive", true)
+            sendTo(player, lobby)
+        end
+    end
+end
+while true do
+    while #Players:GetPlayers() < MIN_PLAYERS do setState("Ожидание", 0, "Ждём игроков: " .. #Players:GetPlayers() .. "/" .. MIN_PLAYERS); task.wait(1) end
+    local cancelled = false
+    for seconds = WAIT_TIME, 1, -1 do
+        if #Players:GetPlayers() < MIN_PLAYERS then cancelled = true; break end
+        setState("Старт", seconds, "Начало через " .. seconds)
+        task.wait(1)
+    end
+    if not cancelled then runRound() end
+end`, "Script в ServerScriptService", "Создай Workspace > LobbySpawn, папку ArenaSpawns и положи в неё хотя бы одну Anchored деталь для появления на арене. Добавь LocalScript «Показать состояние раунда» в StarterGui. Для теста включи Test > Start Server и добавь минимум двух игроков."),
+  addScript("round-status-ui", "multiplayer", "Показать состояние раунда", "Обновляет текст интерфейса, когда сервер объявляет ожидание, отсчёт, игру или победителя.", ["онлайн", "раунд", "интерфейс", "атрибут", "TextLabel"], String.raw`local label = script.Parent
+local function update()
+    local message = workspace:GetAttribute("RoundMessage") or "Ожидаем сервер..."
+    local seconds = workspace:GetAttribute("RoundSeconds") or 0
+    label.Text = seconds > 0 and (message .. " — " .. seconds) or message
+end
+workspace:GetAttributeChangedSignal("RoundMessage"):Connect(update)
+workspace:GetAttributeChangedSignal("RoundSeconds"):Connect(update)
+update()`, "LocalScript внутри TextLabel", "Поставь рядом Script «Управлять раундами лобби и арены». Он обновляет атрибуты RoundMessage и RoundSeconds для всех клиентов."),
+  addScript("round-spectator-camera", "multiplayer", "Следить за игроками после выбывания", "Когда сервер помечает игрока выбывшим, камера переключается на живого участника и следит за ним.", ["онлайн", "наблюдатель", "спектатор", "камера", "раунд"], String.raw`local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local function spectate()
+    if player:GetAttribute("RoundAlive") ~= false then return end
+    while player:GetAttribute("RoundAlive") == false do
+        local target
+        for _, other in Players:GetPlayers() do
+            if other ~= player and other:GetAttribute("RoundAlive") == true and other.Character then
+                target = other.Character:FindFirstChildOfClass("Humanoid")
+                if target then break end
+            end
+        end
+        if target then camera.CameraSubject = target end
+        task.wait(1)
+    end
+    local character = player.Character
+    if character then camera.CameraSubject = character:FindFirstChildOfClass("Humanoid") end
+end
+player:GetAttributeChangedSignal("RoundAlive"):Connect(spectate)`, "LocalScript в StarterPlayerScripts", "Для этого примера серверный менеджер раунда должен ставить RoundAlive = true участникам и false выбывшим. После раунда верни камеру на своего персонажа."),
+  addScript("round-scoreboard", "multiplayer", "Показать таблицу результатов", "Строит простой список игроков и их числа побед из атрибута RoundWins.", ["онлайн", "таблица результатов", "победы", "игроки", "интерфейс"], String.raw`local Players = game:GetService("Players")
+local list = script.Parent:WaitForChild("Rows")
+local template = list:WaitForChild("RowTemplate")
+local watchers = {}
+local function refresh()
+    for _, connection in watchers do connection:Disconnect() end
+    table.clear(watchers)
+    for _, row in list:GetChildren() do
+        if row:IsA("TextLabel") and row ~= template then row:Destroy() end
+    end
+    for _, player in Players:GetPlayers() do
+        local row = template:Clone()
+        row.Visible = true
+        row.Text = player.DisplayName .. " — побед: " .. (player:GetAttribute("RoundWins") or 0)
+        row.Parent = list
+        table.insert(watchers, player:GetAttributeChangedSignal("RoundWins"):Connect(refresh))
+    end
+end
+template.Visible = false
+Players.PlayerAdded:Connect(refresh)
+Players.PlayerRemoving:Connect(refresh)
+refresh()`, "LocalScript внутри ScreenGui результатов", "Создай ScrollingFrame Rows и TextLabel RowTemplate. Атрибут RoundWins увеличивает серверный пример раундов; для постоянного рекорда добавь DataStore."),
+  addScript("shop-skin-preview-favorites", "shop", "Просмотреть скин и добавить в избранное", "Показывает выбранную модель в ViewportFrame и позволяет помечать её как избранную.", ["магазин", "скин", "предпросмотр", "избранное", "ViewportFrame"], String.raw`local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local gui = script.Parent:FindFirstAncestorOfClass("ScreenGui")
+local viewport = gui:WaitForChild("SkinPreview")
+local world = viewport:FindFirstChildOfClass("WorldModel") or Instance.new("WorldModel", viewport)
+local camera = Instance.new("Camera")
+camera.Parent = viewport
+viewport.CurrentCamera = camera
+local favorite = {}
+local selected = "BlueNinja"
+local function showSkin(name)
+    world:ClearAllChildren()
+    local model = ReplicatedStorage:WaitForChild("SkinModels"):FindFirstChild(name)
+    if not model then return end
+    local clone = model:Clone()
+    clone.Parent = world
+    local box = clone:GetExtentsSize()
+    camera.CFrame = CFrame.new(Vector3.new(0, box.Y * 0.5, box.Magnitude * 1.4), Vector3.new(0, box.Y * 0.5, 0))
+    selected = name
+end
+showSkin(selected)
+gui:WaitForChild("FavoriteButton").Activated:Connect(function()
+    favorite[selected] = not favorite[selected]
+    gui.FavoriteButton.Text = favorite[selected] and "★ В избранном" or "☆ В избранное"
+end)
+gui:WaitForChild("BuyButton").Activated:Connect(function() game:GetService("ReplicatedStorage"):WaitForChild("BuySkin"):FireServer(selected) end)
+gui:WaitForChild("NextSkin").Activated:Connect(function() showSkin("RedNinja") end)`, "LocalScript внутри ScreenGui магазина", "Создай ReplicatedStorage > SkinModels с моделями BlueNinja и RedNinja. Добавь ViewportFrame SkinPreview и кнопки FavoriteButton, BuyButton и NextSkin. Сейчас избранное хранится на время сессии; серверную покупку подключает связанный пример ниже."),
+  addScript("shop-secure-skin-purchase", "shop", "Проверить и сохранить покупку скина", "Сервер берёт цену из своего списка, проверяет Coins и сохраняет купленный скин, не доверяя цене от интерфейса.", ["магазин", "скин", "покупка", "сервер", "DataStore", "безопасность"], String.raw`local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local DataStoreService = game:GetService("DataStoreService")
+local buy = ReplicatedStorage:WaitForChild("BuySkin")
+local store = DataStoreService:GetDataStore("OwnedSkins_v1")
+local prices = { BlueNinja = 100, RedNinja = 150 }
+local purchasing = {}
+Players.PlayerAdded:Connect(function(player)
+    local ok, owned = pcall(function() return store:GetAsync(tostring(player.UserId)) end)
+    if not ok or type(owned) ~= "table" then return end
+    for _, skinName in owned do
+        if prices[skinName] then player:SetAttribute("OwnedSkin_" .. skinName, true) end
+    end
+end)
+buy.OnServerEvent:Connect(function(player, skinName)
+    if purchasing[player] then return end
+    purchasing[player] = true
+    local function finish() purchasing[player] = nil end
+    local price = type(skinName) == "string" and prices[skinName]
+    local stats = player:FindFirstChild("leaderstats")
+    local coins = stats and stats:FindFirstChild("Coins")
+    if not price or not coins or coins.Value < price then finish(); return end
+    local key = tostring(player.UserId)
+    local ok, owned = pcall(function() return store:GetAsync(key) end)
+    if not ok then finish(); return end
+    owned = type(owned) == "table" and owned or {}
+    if table.find(owned, skinName) then finish(); return end
+    coins.Value -= price
+    table.insert(owned, skinName)
+    local saved = pcall(function() store:SetAsync(key, owned) end)
+    if saved then player:SetAttribute("OwnedSkin_" .. skinName, true) else coins.Value += price end
+    finish()
+end)`, "Script в ServerScriptService", "Создай RemoteEvent BuySkin в ReplicatedStorage, Coins в leaderstats и включи API Services для сохранения. Кнопка клиента должна вызывать BuySkin:FireServer(имяСкина); никогда не передавай цену с клиента."),
+);
+
+const scriptConnections = {
+  "progress-skill-unlock": ["progress-skill-button"],
+  "progress-skill-button": ["progress-skill-unlock"],
+  "progress-checkpoint-respawn": ["progress-checkpoint-touch-save"],
+  "progress-checkpoint-touch-save": ["progress-checkpoint-respawn"],
+  "progress-daily-streak": ["leaderstats"],
+  "world-safe-zone": ["world-safe-zone-damage"],
+  "world-safe-zone-damage": ["world-safe-zone"],
+  "round-manager": ["round-status-ui", "round-spectator-camera", "round-scoreboard", "online-balanced-teams"],
+  "round-status-ui": ["round-manager"],
+  "round-spectator-camera": ["round-manager"],
+  "round-scoreboard": ["round-manager"],
+  "shop-skin-preview-favorites": ["shop-secure-skin-purchase"],
+  "shop-secure-skin-purchase": ["shop-skin-preview-favorites"],
+};
+
 const nav = document.querySelector("#category-nav");
 const grid = document.querySelector("#script-grid");
 const searchInput = document.querySelector("#script-search");
@@ -1311,6 +1729,9 @@ const guideTermLinks = [
   { pattern: /\b(Tool|Backpack|ServerStorage|инвентарь|ячейка|предмет)\b/gi, page: "inventory.html" },
   { pattern: /\b(DataStore|сохранение|опыт|уровень|задание|чекпоинт|Coins)\b/gi, page: "leaderboard.html" },
   { pattern: /\b(SocialService|RemoteEvent|раунд|команда|онлайн)\b/gi, page: "multiplayer.html" },
+  { pattern: /\b(RoundStatus|RoundAlive|RoundWins|ArenaSpawns|LobbySpawn|раунд|лобби|арена|спектатор|победитель)\b/gi, page: "rounds.html" },
+  { pattern: /\b(BadgeService|SkillPoints|DailyStreak|StageNumber|достижение|навык|ежедневная награда)\b/gi, page: "progression.html" },
+  { pattern: /\b(SafeZone|WorldEvent|ProximityPrompt|NPC|ключ-карта|погода|безопасная зона)\b/gi, page: "world.html" },
   { pattern: /\b(Lighting|ParticleEmitter|TweenService|погода|шипы|мост)\b/gi, page: "objects.html" },
   { pattern: /\b(магазин|покупка|товар|DataStore|скин)\b/gi, page: "shop.html" },
 ];
@@ -1325,12 +1746,14 @@ function linkGuideTerms(value) {
 
 function scriptCard(script) {
   const category = categoryById(script.category);
+  const related = (scriptConnections[script.id] || []).map((id) => scripts.find((item) => item.id === id)).filter(Boolean);
   return `
-    <article class="script-card" data-script-id="${script.id}">
+    <article class="script-card" id="script-${script.id}" data-script-id="${script.id}">
       <div class="card-body">
         <div class="card-meta"><span class="category-tag">${category.name}</span><span class="difficulty">${script.difficulty}</span></div>
         <h3>${script.title}</h3>
         <p class="card-description">${linkGuideTerms(script.description)}</p>
+        ${related.length ? `<div class="related-scripts"><span>Связано:</span> ${related.map((item) => `<a href="#script-${item.id}" data-related-id="${item.id}">${item.title}</a>`).join(" · ")}</div>` : ""}
         <div class="tag-list">${script.tags.map((tag) => `<button class="tag" data-tag="${tag}" title="Искать: ${tag}">${tag}</button>`).join("")}</div>
       </div>
       <div class="card-footer">
@@ -1409,6 +1832,15 @@ document.querySelector(".search-hint").addEventListener("click", (event) => {
 });
 
 grid.addEventListener("click", (event) => {
+  const related = event.target.closest("[data-related-id]");
+  if (related) {
+    event.preventDefault();
+    activeCategory = "all";
+    searchInput.value = "";
+    render();
+    requestAnimationFrame(() => document.querySelector(`[data-script-id="${related.dataset.relatedId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    return;
+  }
   const tag = event.target.closest("[data-tag]");
   if (tag) {
     searchInput.value = tag.dataset.tag;
@@ -1459,6 +1891,5 @@ document.addEventListener("keydown", (event) => {
 });
 
 render();
-
 
 

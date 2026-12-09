@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Камера от первого лица — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Камера от первого лица</h1>
+        <p class="guide-lead">Обычная камера Roblox показывает персонажа со стороны. Режим LockFirstPerson закрепляет камеру у глаз персонажа.</p>
+        <h2>Как включить</h2>
+        <ol>
+          <li>В Explorer найди StarterPlayer.</li>
+          <li>Открой StarterPlayerScripts и добавь туда LocalScript.</li>
+          <li>Вставь код, который задаёт игроку CameraMode = Enum.CameraMode.LockFirstPerson.</li>
+          <li>Запусти Play: камера игрока будет оставаться от первого лица.</li>
+        </ol>
+        <pre class="guide-example">local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+player.CameraMode = Enum.CameraMode.LockFirstPerson</pre>
+        <h2>Вернуть обычную камеру</h2>
+        <p>Замени LockFirstPerson на Classic. Тогда игрок сможет отдалять камеру назад и видеть своего персонажа.</p>
+        <p class="guide-callout">Это встроенная настройка камеры Roblox. В режиме от первого лица части собственного персонажа скрываются, а экипированные Tool остаются видимыми.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
