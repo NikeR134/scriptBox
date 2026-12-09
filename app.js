@@ -1037,7 +1037,7 @@ Players.PlayerRemoving:Connect(save)
 game:BindToClose(function()
     for _, player in Players:GetPlayers() do save(player) end
 end)`, "Script в ServerScriptService", "Включи Game Settings > Security > Enable Studio Access to API Services для теста. Храни шаблоны Tool в ServerStorage. Для серьёзной игры обрабатывай ошибки и не сохраняй предметы, которые нельзя вернуть."),
-  addScript("online-player-list", "online", "Показать список игроков сервера", "Обновляет прокручиваемый список имён, когда игроки заходят или выходят.", ["онлайн", "игроки", "список", "Players", "интерфейс"], String.raw`local Players = game:GetService("Players")
+  addScript("online-player-list", "multiplayer", "Показать список игроков сервера", "Обновляет прокручиваемый список имён, когда игроки заходят или выходят.", ["онлайн", "игроки", "список", "Players", "интерфейс"], String.raw`local Players = game:GetService("Players")
 local list = script.Parent:WaitForChild("PlayerList")
 local template = list:WaitForChild("NameTemplate")
 local function refresh()
@@ -1055,7 +1055,7 @@ template.Visible = false
 Players.PlayerAdded:Connect(refresh)
 Players.PlayerRemoving:Connect(refresh)
 refresh()`, "LocalScript внутри ScreenGui", "Создай ScrollingFrame PlayerList и скрытый TextLabel NameTemplate внутри него."),
-  addScript("online-round-start", "online", "Начать общий раунд", "Сервер начинает раунд, когда набралось достаточно игроков, и сообщает участникам о старте.", ["онлайн", "раунд", "сервер", "игроки", "RemoteEvent"], String.raw`local Players = game:GetService("Players")
+  addScript("online-round-start", "multiplayer", "Начать общий раунд", "Сервер начинает раунд, когда набралось достаточно игроков, и сообщает участникам о старте.", ["онлайн", "раунд", "сервер", "игроки", "RemoteEvent"], String.raw`local Players = game:GetService("Players")
 local MIN_PLAYERS = 2
 local started = false
 local function checkPlayers()
@@ -1073,7 +1073,7 @@ Players.PlayerRemoving:Connect(function()
     end
 end)
 checkPlayers()`, "Script в ServerScriptService", "Для примера нужны минимум два игрока. Включи Start Server и добавь игроков через Test. Здесь старт отмечается атрибутом RoundActive, который могут читать другие серверные скрипты."),
-  addScript("online-team-invite", "online", "Позвать игрока в команду", "Показывает игроку приглашение вступить в команду через стандартную функцию Roblox.", ["онлайн", "команда", "приглашение", "SocialService", "игрок"], String.raw`local SocialService = game:GetService("SocialService")
+  addScript("online-team-invite", "multiplayer", "Позвать игрока в команду", "Показывает игроку приглашение вступить в команду через стандартную функцию Roblox.", ["онлайн", "команда", "приглашение", "SocialService", "игрок"], String.raw`local SocialService = game:GetService("SocialService")
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 script.Parent.Activated:Connect(function()
