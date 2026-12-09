@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Скрипты для онлайн-игры — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Как работают онлайн-скрипты</h1>
+        <p class="guide-lead">В онлайн-игре сервер хранит общие правила и состояние мира, а LocalScript отвечает за интерфейс и действия на экране одного игрока.</p>
+        <h2>Сервер и игрок</h2>
+        <ul>
+          <li><span class="guide-term">Script</span> в ServerScriptService подходит для общих дверей, команд, покупок, здоровья и выдачи предметов.</li>
+          <li><span class="guide-term">LocalScript</span> в StarterGui или StarterPlayerScripts подходит для кнопок, подписей и клавиш конкретного игрока.</li>
+          <li>Изменения мира, сделанные серверным Script, видят все игроки. Изменение только в LocalScript может быть видно лишь этому игроку.</li>
+        </ul>
+        <h2>Передать запрос через RemoteEvent</h2>
+        <p><span class="guide-term">RemoteEvent</span> позволяет LocalScript попросить сервер выполнить действие. Например, кнопка передаёт название товара, а сервер проверяет цену и баланс.</p>
+        <ol>
+          <li>Клиент вызывает FireServer и передаёт только нужный запрос.</li>
+          <li>Сервер получает его в OnServerEvent. Roblox передаёт игрока первым параметром автоматически.</li>
+          <li>Проверь, что предмет существует, игрок рядом, а средств хватает.</li>
+          <li>Только после проверки сервер меняет счёт или игровой мир.</li>
+        </ol>
+        <pre class="guide-example">-- В LocalScript
+remote:FireServer("Flashlight")
+
+-- В Script на сервере
+remote.OnServerEvent:Connect(function(player, itemName)
+    print(player.Name, itemName)
+end)</pre>
+        <p class="guide-callout">Не доверяй клиенту цену, число монет или факт покупки. Игрок может подделать отправленные данные, поэтому важные проверки всегда делай на сервере.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
