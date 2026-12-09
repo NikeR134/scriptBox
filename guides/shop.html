@@ -35,8 +35,13 @@
           <li>Настоящее окно покупки Roblox показывает цену и запрашивает подтверждение игрока.</li>
         </ul>
         <p class="guide-callout">Официальные инструкции Roblox: <a href="https://create.roblox.com/docs/production/monetization/game-passes">Game Passes</a>, <a href="https://create.roblox.com/docs/production/monetization/developer-products">Developer Products</a> и <a href="https://create.roblox.com/docs/scripting/security/client-server-boundary">проверка запросов клиента на сервере</a>.</p>
+        <h2>Превью, цвет и подтверждение</h2>
+        <p>Перед покупкой покажи картинку, описание и выбранный цвет товара. Подтверждение помогает отменить случайное нажатие. Кнопка клиента отправляет серверу только ID товара, а сервер сам находит цену и проверяет баланс.</p>
+        <h2>Сохранить купленные предметы</h2>
+        <p>После подтверждённой сервером покупки сохрани ID предмета игрока через DataStore. При следующем входе сервер загружает список и выдаёт только известные шаблоны из ServerStorage. Не принимай от клиента список его покупок или самостоятельно выбранную цену. Скрипт-пример ждёт внутреннее серверное событие PurchaseConfirmed.</p>
         <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
       </main>
     </div>
   </body>
 </html>
+
