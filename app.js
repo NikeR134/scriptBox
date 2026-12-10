@@ -18,11 +18,17 @@ const scripts = [
     setup: "Создай Part, включи Anchored и положи в него обычный Script.", difficulty: "Начальный",
     code: String.raw`local pad = script.Parent
 local busy = {}
+pad.Anchored = true
+pad.CanCollide = true
+pad.CanTouch = true
+pad.Anchored = true
+pad.CanTouch = true
 
 pad.Touched:Connect(function(hit)
     local character = hit:FindFirstAncestorOfClass("Model")
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not humanoid or busy[character] then return end
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not humanoid or not root or busy[character] then return end
 
     busy[character] = true
     local oldSpeed = humanoid.WalkSpeed
@@ -37,22 +43,27 @@ end)`,
   },
   {
     id: "jump-pad", category: "character", title: "Площадка подбрасывает вверх",
-    description: "Пружинная площадка на время даёт персонажу более высокий прыжок.",
+    description: "Когда игрок наступает на площадку, она сразу подбрасывает его вверх и на время усиливает прыжок.",
     tags: ["прыжок", "JumpPower", "пружина", "касание"], placement: "Script внутри площадки",
-    setup: "Создай Part на карте, поставь Anchored = true и CanTouch = true. Положи обычный Script внутрь площадки. Скрипт временно включает UseJumpPower, поднимает силу прыжка до 90, а через 2 секунды возвращает прежние настройки.", difficulty: "Начальный",
+    setup: "Создай Part на карте, поставь Anchored = true, CanCollide = true и CanTouch = true. Положи обычный Script прямо внутрь площадки. При касании скрипт сразу подбрасывает игрока; затем на 2 секунды повышает силу его следующего прыжка. Для изменения подброса поменяй число 70 в AssemblyLinearVelocity.", difficulty: "Начальный",
     code: String.raw`local pad = script.Parent
 local busy = {}
+pad.Anchored = true
+pad.CanCollide = true
+pad.CanTouch = true
 
 pad.Touched:Connect(function(hit)
     local character = hit:FindFirstAncestorOfClass("Model")
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not humanoid or busy[character] then return end
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not humanoid or not root or busy[character] then return end
 
     busy[character] = true
     local oldUseJumpPower = humanoid.UseJumpPower
     local oldPower = humanoid.JumpPower
     humanoid.UseJumpPower = true
     humanoid.JumpPower = 90
+    root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, 70, root.AssemblyLinearVelocity.Z)
     task.wait(2)
 
     if humanoid.Parent then
@@ -63,39 +74,61 @@ pad.Touched:Connect(function(hit)
 end)`,
   },
   {
-    id: "moving-platform", category: "objects", title: "Платформа ездит туда и обратно",
-    description: "Двигает закреплённую платформу между двумя точками и плавно возвращает её назад.",
-    tags: ["движение", "платформа", "TweenService", "объект"], placement: "Script внутри платформы",
-    setup: "Создай Part и включи Anchored. Направление и расстояние поменяй в Vector3.", difficulty: "Начальный",
+    id: "moving-platform", category: "objects", title: "Платформа перевозит игрока туда и обратно",
+    description: "Плавно двигает платформу между двумя точками и переносит стоящего на ней игрока вместе с ней.",
+    tags: ["движение", "платформа", "TweenService", "объект", "игрок"], placement: "Script внутри Anchored Part-платформы",
+    setup: "Создай одну широкую деталь платформы в Workspace. Включи Anchored, CanCollide и CanTouch. Положи обычный Script прямо внутрь платформы. Скрипт двигает её на 12 studs вперёд и возвращает; игрока, который стоит сверху, переносит вслед за платформой.", difficulty: "Начальный",
     code: String.raw`local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local platform = script.Parent
-local startPosition = platform.Position
+platform.Anchored = true
+platform.CanCollide = true
+platform.CanTouch = true
+local startCFrame = platform.CFrame
+local endCFrame = startCFrame * CFrame.new(0, 0, 12)
+local tweenInfo = TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+local previousCFrame = platform.CFrame
 
-local move = TweenService:Create(
-    platform,
-    TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-    { Position = startPosition + Vector3.new(0, 0, 12) }
-)
+-- Включает отслеживание касаний для GetTouchingParts.
+platform.Touched:Connect(function() end)
 
-move:Play()`,
-  },
-  {
-    id: "sliding-block", category: "objects", title: "Объект плавно скользит",
-    description: "Перемещает дверь или блок вперёд и назад. Удобно для подвижного препятствия.",
-    tags: ["движение", "дверь", "TweenService", "препятствие"], placement: "Script внутри закреплённого Part",
-    setup: "Закрепи деталь через Anchored. Значение 8 задаёт длину пути.", difficulty: "Начальный",
-    code: String.raw`local TweenService = game:GetService("TweenService")
-local object = script.Parent
-local start = object.CFrame
-local finish = start * CFrame.new(0, 0, 8)
+-- Переноси персонажа только если он стоит сверху платформы.
+RunService.Heartbeat:Connect(function()
+    local currentCFrame = platform.CFrame
+    local change = currentCFrame * previousCFrame:Inverse()
+    local movedCharacters = {}
 
-local slide = TweenService:Create(
-    object,
-    TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-    { CFrame = finish }
-)
+    for _, touchingPart in ipairs(platform:GetTouchingParts()) do
+        local character = touchingPart:FindFirstAncestorOfClass("Model")
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local root = character and character:FindFirstChild("HumanoidRootPart")
 
-slide:Play()`,
+        if humanoid and root and not movedCharacters[character] then
+            local localRoot = previousCFrame:PointToObjectSpace(root.Position)
+            local aboveTop = localRoot.Y >= platform.Size.Y / 2 - 0.5
+                and localRoot.Y <= platform.Size.Y / 2 + humanoid.HipHeight + 3
+            local insideTop = math.abs(localRoot.X) <= platform.Size.X / 2
+                and math.abs(localRoot.Z) <= platform.Size.Z / 2
+
+            if aboveTop and insideTop then
+                movedCharacters[character] = true
+                character:PivotTo(change * character:GetPivot())
+            end
+        end
+    end
+
+    previousCFrame = currentCFrame
+end)
+
+while true do
+    local forward = TweenService:Create(platform, tweenInfo, { CFrame = endCFrame })
+    forward:Play()
+    forward.Completed:Wait()
+
+    local back = TweenService:Create(platform, tweenInfo, { CFrame = startCFrame })
+    back:Play()
+    back.Completed:Wait()
+end`,
   },
   {
     id: "coin-label", category: "ui", title: "Счётчик монет на экране",
@@ -120,10 +153,13 @@ coins:GetPropertyChangedSignal("Value"):Connect(updateLabel)`,
     id: "coin-pickup", category: "interaction", title: "Подобрать монету и получить очко",
     description: "При касании персонажем монета исчезает, а к счёту игрока прибавляется 1.",
     tags: ["монета", "сбор", "касание", "Touched", "очки", "Coins"], placement: "Script внутри монеты",
-    setup: "Создай жёлтый Part, включи Anchored, выключи CanCollide и оставь CanTouch включённым. Нужен leaderstats с Coins.", difficulty: "Начальный",
+    setup: "Создай в Workspace одну монету как Part или MeshPart. Включи Anchored и CanTouch, выключи CanCollide. Положи обычный Script внутрь монеты. Чтобы добавить очко, отдельно создай leaderstats с IntValue Coins в ServerScriptService. Без Coins монета всё равно исчезнет, но в Output появится предупреждение.", difficulty: "Начальный",
     code: String.raw`local Players = game:GetService("Players")
 local coin = script.Parent
 local collected = false
+coin.Anchored = true
+coin.CanCollide = false
+coin.CanTouch = true
 
 coin.Touched:Connect(function(hit)
     if collected then return end
@@ -135,20 +171,30 @@ coin.Touched:Connect(function(hit)
     if not player then return end
     collected = true
 
-    local coins = player:WaitForChild("leaderstats"):WaitForChild("Coins")
-    coins.Value = coins.Value + 1
+    local stats = player:FindFirstChild("leaderstats")
+    local coins = stats and stats:FindFirstChild("Coins")
+    if coins and coins:IsA("IntValue") then
+        coins.Value += 1
+    else
+        warn("Создай leaderstats и IntValue Coins для игрока")
+    end
+
+    coin.CanTouch = false
     coin:Destroy()
 end)`,
   },
   {
     id: "door-button", category: "interaction", title: "Кнопка открывает и закрывает дверь",
-    description: "Игрок нажимает кнопку, и дверь меняет прозрачность и пропускает персонажа.",
+    description: "Щелчок по отдельной кнопке открывает или закрывает простую дверь из одной детали.",
     tags: ["дверь", "кнопка", "ClickDetector", "нажатие", "взаимодействие"], placement: "Script внутри кнопки",
-    setup: "Положи ClickDetector и Script внутрь кнопки. Назови дверь Door и оставь её в Workspace.", difficulty: "Начальный",
+    setup: "В Workspace создай две отдельные детали: кнопку и одну деталь-дверь. В дверь включи Anchored = true. В кнопку добавь ClickDetector и обычный Script. Назови деталь-дверь Door. Если дверь состоит из Model, этот короткий пример к ней не подходит: он управляет только одной Part или MeshPart.", difficulty: "Начальный",
     code: String.raw`local button = script.Parent
 local detector = button:WaitForChild("ClickDetector")
 local door = workspace:WaitForChild("Door")
 local isOpen = false
+door.Anchored = true
+button.CanQuery = true
+detector.MaxActivationDistance = 64
 
 detector.MouseClick:Connect(function()
     isOpen = not isOpen
@@ -185,15 +231,17 @@ Players.PlayerAdded:Connect(setupPlayer)`,
     id: "death-floor", category: "gameplay", title: "Умереть при падении за карту",
     description: "Большая невидимая зона под трассой убивает персонажа. Roblox затем возрождает его у SpawnLocation.",
     tags: ["падение", "смерть", "лава", "Humanoid", "SpawnLocation", "паркур"], placement: "Script внутри нижней зоны",
-    setup: "Создай большой Part ниже трассы. Включи Anchored, выключи CanCollide, оставь CanTouch включённым. Для проверки оставь Transparency = 0.5.", difficulty: "Начальный",
-    code: String.raw`local floor = script.Parent
+    setup: "Создай большой Part в Workspace под трассой. Включи Anchored и CanTouch, выключи CanCollide. Для проверки оставь Transparency = 0.5. Положи обычный Script внутрь Part. Roblox автоматически возродит игрока после смерти, если автопоявление персонажей не отключено в другом скрипте.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+local floor = script.Parent
+floor.Anchored = true
+floor.CanCollide = false
+floor.CanTouch = true
 
 floor.Touched:Connect(function(hit)
     local character = hit:FindFirstAncestorOfClass("Model")
-    if not character then return end
-
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if humanoid then
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if humanoid and humanoid.Health > 0 and Players:GetPlayerFromCharacter(character) then
         humanoid.Health = 0
     end
 end)`,
@@ -224,28 +272,37 @@ scripts.push(
     id: "sprint-key", category: "character", title: "Бег на клавишу Shift",
     description: "Удерживай Shift, чтобы бежать быстрее. Когда клавишу отпустили, скорость вернётся.",
     tags: ["бег", "спринт", "Shift", "клавиатура", "скорость"], placement: "LocalScript в StarterPlayerScripts",
-    setup: "Добавь LocalScript в StarterPlayer → StarterPlayerScripts.", difficulty: "Начальный",
+    setup: "В Explorer открой StarterPlayer > StarterPlayerScripts и добавь туда LocalScript (именно LocalScript, не Script). Запусти игру кнопкой Play. На компьютере удерживай левый или правый Shift. Скрипт работает с игровым персонажем, а не с Dummy в редакторе.", difficulty: "Начальный",
     code: String.raw`local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local normalSpeed = 16
 local sprintSpeed = 26
 local humanoid
+local sprinting = false
 
 local function onCharacter(character)
     humanoid = character:WaitForChild("Humanoid")
+    normalSpeed = humanoid.WalkSpeed
+    sprinting = false
 end
 
 player.CharacterAdded:Connect(onCharacter)
 if player.Character then onCharacter(player.Character) end
 
-UserInputService.InputBegan:Connect(function(input, processed)
-    if not processed and input.KeyCode == Enum.KeyCode.LeftShift and humanoid then
+local function isShift(input)
+    return input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift
+end
+
+UserInputService.InputBegan:Connect(function(input)
+    if isShift(input) and not UserInputService:GetFocusedTextBox() and humanoid then
+        sprinting = true
         humanoid.WalkSpeed = sprintSpeed
     end
 end)
 UserInputService.InputEnded:Connect(function(input)
-    if input.KeyCode == Enum.KeyCode.LeftShift and humanoid then
+    if isShift(input) and humanoid then
+        sprinting = false
         humanoid.WalkSpeed = normalSpeed
     end
 end)`,
@@ -611,13 +668,17 @@ end)`,
     id: "fall-respawn", category: "gameplay", title: "Уронная зона и возрождение",
     description: "Устанавливает здоровье персонажа на ноль при касании нижней зоны. Появление задаёт SpawnLocation.",
     tags: ["смерть", "урон", "падение", "возрождение", "SpawnLocation"], placement: "Script внутри нижней зоны",
-    setup: "Создай большую деталь под картой, включи Anchored, выключи CanCollide и оставь CanTouch.", difficulty: "Начальный",
-    code: String.raw`local zone = script.Parent
+    setup: "Создай Part под картой в Workspace, включи Anchored и CanTouch, выключи CanCollide. Положи обычный Script внутрь Part. Roblox автоматически возродит игрока после смерти, если автопоявление персонажей не отключено в другом скрипте.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+local zone = script.Parent
+zone.Anchored = true
+zone.CanCollide = false
+zone.CanTouch = true
 
 zone.Touched:Connect(function(hit)
     local character = hit:FindFirstAncestorOfClass("Model")
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if humanoid then
+    if humanoid and humanoid.Health > 0 and Players:GetPlayerFromCharacter(character) then
         humanoid.Health = 0
     end
 end)`,
@@ -830,7 +891,16 @@ end)`, "Script внутри площадки"),
   addScript("extra-18", "objects", "Изменить размер детали", "Устанавливает ширину, высоту и глубину объекта.", ["размер", "Size", "объект"], `local part = script.Parent\npart.Size = Vector3.new(6, 1, 6)`),
   addScript("extra-19", "objects", "Изменить материал детали", "Делает поверхность детали металлической.", ["материал", "Metal", "объект"], `local part = script.Parent\npart.Material = Enum.Material.Metal`),
   addScript("extra-20", "objects", "Неоновые платформы", "Превращает деталь в яркую неоновую платформу.", ["неон", "Material", "платформа"], `local part = script.Parent\npart.Material = Enum.Material.Neon\npart.Color = Color3.fromRGB(70, 220, 190)`),
-  addScript("extra-21", "objects", "Плавно открыть дверь вверх", "Поднимает закреплённую дверь за две секунды.", ["дверь", "TweenService", "открыть"], `local TweenService = game:GetService("TweenService")\nlocal door = script.Parent\nlocal target = {Position = door.Position + Vector3.new(0, 8, 0)}\nTweenService:Create(door, TweenInfo.new(2), target):Play()`),
+  addScript("extra-21", "objects", "Плавно поднять дверь TweenService", "Закреплённая дверь медленно поднимается за две секунды и плавно останавливается.", ["дверь", "TweenService", "открыть", "анимация"], `local TweenService = game:GetService("TweenService")
+local door = script.Parent
+door.Anchored = true
+
+local target = {
+    Position = door.Position + Vector3.new(0, door.Size.Y + 1, 0)
+}
+local tweenInfo = TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+local openTween = TweenService:Create(door, tweenInfo, target)
+openTween:Play()`, "Script внутри Anchored детали-двери", "Положи обычный Script внутрь одной детали-двери (Part или MeshPart) и запусти Play. Скрипт сам включает Anchored и поднимает дверь на её высоту плюс 1 stud за 2 секунды. Измени 2, чтобы настроить длительность. Это открытие вверх; для двери, которая должна распахиваться на петлях, используй HingeConstraint."),
   addScript("extra-22", "objects", "Остановить все скорости объекта", "Останавливает линейное и вращательное движение незакреплённой детали.", ["остановить", "скорость", "физика"], `local part = script.Parent\npart.AssemblyLinearVelocity = Vector3.zero\npart.AssemblyAngularVelocity = Vector3.zero`),
   addScript("extra-23", "objects", "Случайный цвет детали", "Выбирает случайный цвет при запуске игры.", ["случайный", "цвет", "объект"], `local part = script.Parent\nlocal r = Random.new()\npart.Color = Color3.fromRGB(r:NextInteger(0, 255), r:NextInteger(0, 255), r:NextInteger(0, 255))`),
   addScript("extra-24", "objects", "Уменьшить прозрачность на касании", "Деталь становится полупрозрачной после прикосновения игрока.", ["прозрачность", "касание", "эффект"], `local part = script.Parent\npart.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n if m and m:FindFirstChildOfClass("Humanoid") then part.Transparency = 0.5 end\nend)`),
@@ -868,8 +938,37 @@ end`, "LocalScript внутри TextLabel", "В StarterGui создай ScreenGu
   addScript("extra-38", "ui", "Поменять цвет текста", "Меняет цвет надписи на бирюзовый.", ["UI", "цвет", "TextLabel"], `local label = script.Parent\nlabel.TextColor3 = Color3.fromRGB(70, 230, 190)`, "LocalScript внутри TextLabel"),
   addScript("extra-39", "ui", "Отключить кнопку после клика", "Защищает кнопку от повторных нажатий.", ["UI", "кнопка", "Activated"], `local button = script.Parent\nbutton.Activated:Connect(function()\n button.Active = false\n button.Text = "Готово"\nend)`, "LocalScript в TextButton"),
   addScript("extra-40", "ui", "Показать статус на несколько секунд", "Выводит текст, ждёт и очищает его.", ["UI", "сообщение", "TextLabel"], `local label = script.Parent\nlabel.Text = "Чекпоинт сохранён!"\ntask.wait(2)\nlabel.Text = ""`, "LocalScript в TextLabel"),
-  addScript("extra-41", "interaction", "ProximityPrompt открывает дверь", "Игрок подходит к двери и нажимает E, чтобы её открыть.", ["дверь", "ProximityPrompt", "E"], `local door = script.Parent\nlocal prompt = door:WaitForChild("ProximityPrompt")\nprompt.Triggered:Connect(function()\n door.CanCollide = false\n door.Transparency = 0.7\nend)`, "Script внутри двери с ProximityPrompt"),
-  addScript("extra-42", "interaction", "ProximityPrompt закрывает дверь", "Нажатие E переключает дверь между открытым и закрытым состоянием.", ["дверь", "ProximityPrompt", "E", "переключатель"], `local door = script.Parent\nlocal prompt = door:WaitForChild("ProximityPrompt")\nlocal open = false\nprompt.Triggered:Connect(function()\n open = not open\n door.CanCollide = not open\n door.Transparency = open and 0.7 or 0\nend)`, "Script внутри двери с ProximityPrompt"),
+  addScript("extra-41", "interaction", "Открывать и закрывать дверь рядом", "Подойди к двери и нажми E: она плавно отъедет в сторону. Нажми E ещё раз, чтобы закрыть.", ["дверь", "ProximityPrompt", "E", "анимация"], `local TweenService = game:GetService("TweenService")
+local door = script.Parent
+local prompt = door:WaitForChild("ProximityPrompt")
+door.Anchored = true
+prompt.Enabled = true
+prompt.MaxActivationDistance = 12
+prompt.RequiresLineOfSight = false
+
+local closedCFrame = door.CFrame
+local openCFrame = closedCFrame * CFrame.new(door.Size.X + 1, 0, 0)
+local isOpen = false
+local isMoving = false
+local tweenInfo = TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+
+prompt.ActionText = "Открыть"
+prompt.Triggered:Connect(function()
+    if isMoving then return end
+    isMoving = true
+    local nextOpenState = not isOpen
+    local target = nextOpenState and openCFrame or closedCFrame
+    door.CanCollide = false
+
+    local tween = TweenService:Create(door, tweenInfo, { CFrame = target })
+    tween:Play()
+    tween.Completed:Wait()
+
+    isOpen = nextOpenState
+    door.CanCollide = not isOpen
+    prompt.ActionText = isOpen and "Закрыть" or "Открыть"
+    isMoving = false
+end)`, "Script и ProximityPrompt внутри одной детали-двери", "В Workspace создай дверь из одной детали Part или MeshPart и включи Anchored. Добавь ProximityPrompt и обычный Script внутрь двери. Игрок должен подойти и нажать E. Для движения двери оставь свободное место сбоку. Пример двигает одну деталь; сложная модель двери требует отдельной настройки."),
   addScript("extra-43", "interaction", "Собрать аптечку", "Аптечка лечит персонажа и исчезает после использования.", ["аптечка", "лечение", "сбор", "касание"], `local item = script.Parent\nitem.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if h then h.Health = math.min(h.MaxHealth, h.Health + 50); item:Destroy() end\nend)`),
   addScript("extra-44", "interaction", "Подобрать ключ и сообщить об этом", "Ключ исчезает, а сообщение появляется в Output.", ["ключ", "сбор", "касание", "Output"], `local key = script.Parent\nlocal used = false\nkey.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if h and not used then\n  used = true\n  print("Ключ найден!")\n  key:Destroy()\n end\nend)`),
   addScript("extra-45", "interaction", "Пружина срабатывает один раз", "Пружина меняет цвет при первом касании игрока.", ["пружина", "касание", "цвет"], `local part = script.Parent\nlocal used = false\npart.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n if m and m:FindFirstChildOfClass("Humanoid") and not used then\n  used = true\n  part.BrickColor = BrickColor.new("Bright green")\n end\nend)`),
@@ -1234,11 +1333,26 @@ while true do
         task.wait(0.1)
     end
 end`, "Script в ServerScriptService", "Уменьши или увеличь задержку task.wait, чтобы изменить скорость смены дня. Значения ClockTime идут от 0 до 24."),
-  addScript("environment-rain-toggle", "objects", "Включать дождь по команде", "Создаёт простой дождевой эффект через ParticleEmitter и позволяет включать его атрибутом.", ["окружение", "погода", "дождь", "ParticleEmitter", "эффект"], String.raw`local emitter = script.Parent:WaitForChild("RainEmitter")
+  addScript("environment-rain-toggle", "objects", "Включить или выключить дождь у пульта", "Игрок подходит к пульту и нажимает E. Дождь включается или выключается, а другие скрипты могут читать общий атрибут RainOn.", ["окружение", "погода", "дождь", "ParticleEmitter", "эффект", "ProximityPrompt"], String.raw`local controller = script.Parent
+local prompt = controller:WaitForChild("ProximityPrompt")
+local rainArea = workspace:WaitForChild("RainArea")
+local emitter = rainArea:WaitForChild("RainEmitter")
+local raining = false
+
 emitter.Enabled = false
-script.Parent:GetAttributeChangedSignal("RainOn"):Connect(function()
-    emitter.Enabled = script.Parent:GetAttribute("RainOn") == true
-end)`, "Script внутри детали-источника дождя", "Добавь ParticleEmitter RainEmitter к невидимой детали над картой. Настрой Texture, Rate, Speed и Lifetime, затем установи атрибут RainOn в true или false другим скриптом."),
+controller.Anchored = true
+prompt.Enabled = true
+prompt.MaxActivationDistance = 12
+prompt.RequiresLineOfSight = false
+workspace:SetAttribute("RainOn", false)
+prompt.ActionText = "Включить дождь"
+
+prompt.Triggered:Connect(function()
+    raining = not raining
+    emitter.Enabled = raining
+    workspace:SetAttribute("RainOn", raining)
+    prompt.ActionText = raining and "Выключить дождь" or "Включить дождь"
+end)`, "Script внутри детали-пульта", "Создай Workspace > RainController (Part). Внутрь него добавь ProximityPrompt и обычный Script с этим кодом. Затем создай Workspace > RainArea (Part) над картой: Size примерно (200, 1, 200), Anchored = true, Transparency = 1, CanCollide = false. Положи ParticleEmitter с именем RainEmitter прямо внутрь RainArea и задай ему дождевую картинку в свойстве Texture, Rate = 200, Lifetime = 2, Speed = 60, EmissionDirection = Bottom. Подойди к RainController и нажми E. Без картинки Texture частицы могут быть не видны."),
   addScript("environment-timed-bridge", "interaction", "Убирать мост через таймер", "После нажатия кнопки мост исчезает на несколько секунд и затем возвращается.", ["окружение", "мост", "таймер", "кнопка", "CanCollide"], String.raw`local button = script.Parent
 local bridge = workspace:WaitForChild("TimedBridge")
 local busy = false
@@ -1395,11 +1509,14 @@ local player = game:GetService("Players").LocalPlayer
 local fill = script.Parent:WaitForChild("StaminaBar"):WaitForChild("Fill")
 local stamina, maxStamina = 100, 100
 local sprinting = false
-UserInputService.InputBegan:Connect(function(input, processed)
-    if not processed and input.KeyCode == Enum.KeyCode.LeftShift then sprinting = true end
+local function isShift(input)
+    return input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift
+end
+UserInputService.InputBegan:Connect(function(input)
+    if isShift(input) and not UserInputService:GetFocusedTextBox() then sprinting = true end
 end)
 UserInputService.InputEnded:Connect(function(input)
-    if input.KeyCode == Enum.KeyCode.LeftShift then sprinting = false end
+    if isShift(input) then sprinting = false end
 end)
 game:GetService("RunService").RenderStepped:Connect(function(dt)
     local character = player.Character
@@ -2050,5 +2167,6 @@ document.addEventListener("keydown", (event) => {
 });
 
 render();
+
 
 
