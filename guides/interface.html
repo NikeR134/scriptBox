@@ -14,6 +14,23 @@
         <div class="guide-eyebrow">Понятия Roblox Studio</div>
         <h1>Текст и кнопки на экране</h1>
         <p class="guide-lead">Интерфейс — это надписи, счётчики и кнопки, которые игрок видит поверх игры.</p>
+        <div class="guide-box"><strong>Самый частый путь:</strong> Explorer → StarterGui → ScreenGui → TextButton или TextLabel → LocalScript. Если карточка говорит «LocalScript внутри кнопки», положи его прямо под этой кнопкой. Не клади его рядом с кнопкой или внутрь ScreenGui вместо кнопки.</div>
+        <h2>Создай точную цепочку объектов</h2>
+        <ol>
+          <li>В Explorer найди StarterGui. Нажми плюс справа от него и добавь ScreenGui.</li>
+          <li>Нажми плюс рядом с ScreenGui и добавь элемент, который указан на карточке: TextLabel для надписи, TextButton для текстовой кнопки или ImageButton для кнопки-картинки.</li>
+          <li>Нажми плюс рядом с этим элементом и добавь LocalScript. Перетащи код в этот LocalScript.</li>
+          <li>Если код обращается к другому окну или надписи по имени, создай этот объект внутри указанного родителя и напиши его имя точно так же.</li>
+        </ol>
+        <p>Пример дерева для кнопки открытия окна:</p>
+        <pre class="guide-example">StarterGui
+└─ MainGui (ScreenGui)
+   ├─ OpenButton (TextButton)
+   │  └─ LocalScript
+   └─ ShopPanel (Frame)</pre>
+        <h2>Как переименовать элементы</h2>
+        <p>Имя можно изменить в Explorer двойным щелчком. Если код содержит <span class="guide-term">WaitForChild("ShopPanel")</span>, объект Frame должен называться ShopPanel. Хочешь назвать его StoreWindow? Переименуй Frame и замени ShopPanel на StoreWindow в коде. Имя самого скрипта менять не требуется.</p>
+        <p class="guide-callout">Если написано <span class="guide-term">script.Parent</span>, это означает «объект, внутри которого лежит скрипт». Например, LocalScript внутри кнопки управляет этой кнопкой. Перемещая скрипт, ты меняешь значение script.Parent.</p>
         <h2>Из чего состоит интерфейс</h2>
         <ul>
           <li><span class="guide-term">ScreenGui</span> — папка-контейнер для элементов экрана.</li>
@@ -45,6 +62,7 @@ button.Activated:Connect(function()
     print("Нажали на иконку")
 end)</pre>
         <p class="guide-callout">Картинки из Asset Manager могут быть видны в игре после обработки Roblox. Подробнее: <a href="https://create.roblox.com/docs/studio/importer">загрузка через Importer</a>, <a href="https://create.roblox.com/docs/ui/buttons">кнопки с изображением</a>.</p>
+        <p>В примере замени число в <span class="guide-term">rbxassetid://1234567890</span> на ID своей картинки. Если в коде используется <span class="guide-term">script.Parent</span>, ImageButton должен быть родителем LocalScript.</p>
         <h2>Как сделать надпись со счётом</h2>
         <ol>
           <li>В Explorer найди <span class="guide-term">StarterGui</span>.</li>

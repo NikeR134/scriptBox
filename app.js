@@ -730,7 +730,46 @@ end)`,
   },
 );
 
-const addScript = (id, category, title, description, tags, code, placement = "Script внутри объекта", setup = "Добавь обычный Script и вставь код.") => ({ id, category, title, description, tags, placement, setup, difficulty: "Начальный", code });
+function scriptCategoryLooksLikeUi(placement) {
+  return /TextLabel|TextButton|ImageButton|Frame|ScreenGui|кнопк|ячейк|интерфейс|инвентар/i.test(placement);
+}
+
+function inferredPlacement(category, code) {
+  if (category === "character") {
+    if (/LocalPlayer|UserInputService|CurrentCamera/.test(code)) return "LocalScript в StarterPlayerScripts";
+    if (/CharacterAdded|PlayerAdded/.test(code)) return "Script в ServerScriptService";
+    if (/WaitForChild\(["']Humanoid["']\)/.test(code)) return "Script в StarterCharacterScripts";
+    if (/Touched/.test(code)) return "Script внутри детали на карте";
+  }
+  if (category === "ui" || category === "inventory") {
+    if (/LocalPlayer|LocalScript|\.Activated|MouseButton1Click|TextLabel|ImageButton|TextButton/.test(code)) {
+      const target = /Image\s*=|\.Image\b/.test(code) ? "ImageButton" : /Activated|MouseButton1Click/.test(code) ? "TextButton" : /\.Text\s*=/.test(code) ? "TextLabel" : "ScreenGui";
+      return `LocalScript внутри ${target}`;
+    }
+  }
+  if (/LocalPlayer|UserInputService|CurrentCamera/.test(code)) return "LocalScript в StarterPlayerScripts";
+  if (/PlayerAdded|OnServerEvent|ProcessReceipt|DataStoreService/.test(code)) return "Script в ServerScriptService";
+  if (/ClickDetector|Touched|ProximityPrompt/.test(code)) return "Script внутри детали на карте";
+  if (category === "objects") return "Script внутри детали на карте";
+  return "Script в ServerScriptService";
+}
+
+function defaultSetup(placement, code) {
+  if (/StarterCharacterScripts/i.test(placement)) return "В Explorer открой StarterPlayer > StarterCharacterScripts, нажми плюс и добавь указанный тип скрипта. Вставь код туда. Roblox добавит его в каждого нового персонажа, в том числе после возрождения.";
+  if (/Character model/i.test(placement)) return "Для этого примера открой StarterPlayer > StarterCharacterScripts и добавь туда Script. Не клади его в случайную деталь карты: script.Parent здесь должен быть моделью персонажа.";
+  if (/StarterPlayerScripts/i.test(placement)) return "В Explorer открой StarterPlayer > StarterPlayerScripts и добавь туда LocalScript. Он запускается для игрока и подходит для камеры, клавиш и локального интерфейса.";
+  if (/ServerScriptService/i.test(placement)) return "В Explorer открой ServerScriptService, нажми плюс, добавь обычный Script и вставь код. Это серверное правило игры; LocalScript сюда не подходит.";
+  if (/StarterGui/i.test(placement) || (/LocalScript/i.test(placement) && (scriptCategoryLooksLikeUi(placement)))) return "В Explorer открой StarterGui и создай ScreenGui. Создай указанный TextLabel, TextButton, ImageButton или Frame и положи LocalScript прямо внутрь элемента, которым он управляет.";
+  if (/Script внутри|внутри (площадки|кнопки|монеты|детали|Part|платформы|двери|объекта|финиша|ключа)/i.test(placement)) return "Найди или создай нужный объект на карте в Workspace. В Explorer добавь скрипт внутрь именно этого объекта: код использует script.Parent как ссылку на него.";
+  if (/LocalScript/i.test(placement)) return "В Explorer найди указанное место и добавь туда LocalScript. Он запускается на устройстве одного игрока; не заменяй его обычным Script.";
+  if (/Script/i.test(placement)) return "В Explorer найди указанный объект или раздел, добавь внутрь обычный Script и вставь код. Для названий объектов соблюдай точное совпадение с кодом.";
+  return "В Explorer найди место, указанное на карточке, добавь туда Script и вставь код. Если скрипт использует script.Parent, положи его внутрь объекта, которым он должен управлять.";
+}
+
+const addScript = (id, category, title, description, tags, code, placement, setup) => {
+  const actualPlacement = placement || inferredPlacement(category, code);
+  return { id, category, title, description, tags, placement: actualPlacement, setup: setup || defaultSetup(actualPlacement, code), difficulty: "Начальный", code };
+};
 
 scripts.push(
   addScript("extra-01", "character", "Установить обычную скорость", "Возвращает персонажу стандартную скорость ходьбы.", ["скорость", "WalkSpeed", "персонаж"], `local humanoid = script.Parent:WaitForChild("Humanoid")\nhumanoid.WalkSpeed = 16`, "Script в Character model", "Для постоянного правила положи Script в StarterCharacterScripts."),
@@ -1716,6 +1755,7 @@ function escapeHtml(value) {
 
 const guideTermLinks = [
   { pattern: /\b(CameraMode|LockFirstPerson|Classic)\b/gi, page: "camera.html" },
+  { pattern: /\b(StarterCharacterScripts|Character model|Humanoid|WalkSpeed|JumpPower|MaxHealth)\b/gi, page: "character.html" },
   { pattern: /\b(Tool|Backpack|Handle|EquipTool|UnequipTools)\b/gi, page: "inventory.html" },
   { pattern: /\b(RemoteEvent|OnServerEvent|OnClientEvent|FireServer|FireAllClients)\b/gi, page: "multiplayer.html" },
   { pattern: /\b(MarketplaceService|ProcessReceipt|Robux|Game Pass|GamePass|Developer Product|Developer Products|DataStore|UpdateAsync)\b/gi, page: "shop.html" },
@@ -1738,15 +1778,59 @@ const guideTermLinks = [
 
 function linkGuideTerms(value) {
   let html = escapeHtml(value);
+  const links = [];
   for (const { pattern, page } of guideTermLinks) {
-    html = html.replace(pattern, (term) => '<a class="guide-link" href="guides/' + page + '">' + term + "</a>");
+    html = html.replace(pattern, (term) => {
+      const token = `__SCRIPTBOX_GUIDE_LINK_${links.length}__`;
+      links.push('<a class="guide-link" href="guides/' + page + '">' + term + "</a>");
+      return token;
+    });
   }
+  links.forEach((link, index) => { html = html.replace(`__SCRIPTBOX_GUIDE_LINK_${index}__`, link); });
   return html;
+}
+
+function exactPlacement(script) {
+  const placement = script.placement || "Script внутри объекта";
+  const local = /LocalScript/i.test(placement);
+  const kind = local ? "LocalScript" : "Script";
+  if (/StarterCharacterScripts/i.test(placement) || (script.category === "character" && /Character model/i.test(placement))) {
+    return `Explorer: StarterPlayer > StarterCharacterScripts > ${kind}. Roblox добавляет этот скрипт к каждому новому персонажу после появления и возрождения.`;
+  }
+  if (/StarterPlayerScripts/i.test(placement)) return `Explorer: StarterPlayer > StarterPlayerScripts > ${kind}. Добавь его сюда, если он управляет камерой, клавишами или действиями игрока.`;
+  if (/ServerScriptService/i.test(placement)) return "Explorer: ServerScriptService > Script. Нужен обычный Script, потому что это общее серверное правило игры.";
+  if (/StarterGui/i.test(placement) || (/LocalScript/i.test(placement) && scriptCategoryLooksLikeUi(placement))) {
+    const element = /TextLabel/i.test(placement) ? "TextLabel" : /ImageButton/i.test(placement) ? "ImageButton" : /TextButton|кноп/i.test(placement) ? "TextButton" : /Frame/i.test(placement) ? "Frame" : /ScreenGui/i.test(placement) ? "ScreenGui" : "элемент интерфейса";
+    const parent = element === "ScreenGui" ? "StarterGui > ScreenGui" : `StarterGui > ScreenGui > ${element}`;
+    return `Explorer: ${parent} > LocalScript. Положи LocalScript прямо внутрь этого элемента, если код использует script.Parent.`;
+  }
+  if (/внутри|в объекте|нажимаемой детали/i.test(placement)) return `Explorer: Workspace > [нужная деталь карты] > ${kind}. Положи скрипт внутрь той детали, на которую игрок наступает или нажимает.`;
+  return `Explorer: ${placement}. Создай скрипт указанного типа и помести его внутрь указанного объекта или раздела.`;
+}
+
+function referencedNames(code) {
+  const found = new Set();
+  for (const match of code.matchAll(/(?:WaitForChild|FindFirstChild)\(["']([^"']+)["']\)/g)) found.add(match[1]);
+  for (const match of code.matchAll(/\bworkspace\.([A-Za-z_][A-Za-z0-9_]*)/g)) found.add(match[1]);
+  return [...found];
+}
+
+function editableLines(code) {
+  const pattern = /\b(?:WalkSpeed|JumpPower|MaxHealth|Health|Transparency|Brightness|Volume|Rate|Lifetime|Position|Size|Color|Text|Image|Value|Enabled|task\.wait|Vector3\.new|Color3\.fromRGB|TweenInfo\.new|math\.random)\b/;
+  return code.split("\n").map((line) => line.trim()).filter((line) => line && pattern.test(line) && /=|\(/.test(line)).slice(0, 4);
 }
 
 function scriptCard(script) {
   const category = categoryById(script.category);
   const related = (scriptConnections[script.id] || []).map((id) => scripts.find((item) => item.id === id)).filter(Boolean);
+  const names = referencedNames(script.code);
+  const changes = editableLines(script.code);
+  const nameAdvice = names.length
+    ? `В коде встречаются имена: ${names.map((name) => `<code>${escapeHtml(name)}</code>`).join(", ")}. Если переименуешь такой объект в Explorer, замени это же имя в строке WaitForChild/FindFirstChild. Humanoid — стандартный объект персонажа Roblox.`
+    : "Если код ссылается на объект по имени, имя в Explorer должно в точности совпадать с текстом в WaitForChild или FindFirstChild. Сам объект script.Parent можно назвать как угодно, если код не ищет его по имени.";
+  const changeAdvice = changes.length
+    ? `Можно настроить значения в этих строках: ${changes.map((line) => `<code>${escapeHtml(line)}</code>`).join(" · ")}. Меняй число, цвет или текст справа, но сохраняй имя свойства слева.`
+    : "Обычно можно менять числа и текст в кавычках. Не переименовывай переменные, свойства Roblox и функции, пока не заменил это имя во всех местах, где оно используется.";
   return `
     <article class="script-card" id="script-${script.id}" data-script-id="${script.id}">
       <div class="card-body">
@@ -1757,11 +1841,16 @@ function scriptCard(script) {
         <div class="tag-list">${script.tags.map((tag) => `<button class="tag" data-tag="${tag}" title="Искать: ${tag}">${tag}</button>`).join("")}</div>
       </div>
       <div class="card-footer">
-        <span class="placement" title="${script.placement}"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5h6l4 4v7H3z" stroke="currentColor" stroke-width="1.2"/><path d="M9 2.5v4h4M5.5 9h5M5.5 11.5h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>${linkGuideTerms(script.placement)}</span>
-        <button class="expand-button" data-action="toggle" aria-expanded="false"><span>Показать код</span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="placement" title="${escapeHtml(script.placement)}"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5h6l4 4v7H3z" stroke="currentColor" stroke-width="1.2"/><path d="M9 2.5v4h4M5.5 9h5M5.5 11.5h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span><b>Куда:</b> ${linkGuideTerms(exactPlacement(script))}</span></span>
+        <button class="expand-button" data-action="toggle" aria-expanded="false"><span>Подготовка и код</span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="code-panel">
-        <div class="code-help">${linkGuideTerms(script.setup)}</div>
+        <div class="code-help">
+          <section class="howto-block"><h4>Куда поместить</h4><p>${linkGuideTerms(exactPlacement(script))}</p><p class="howto-original">В карточке также указано: ${linkGuideTerms(script.placement)}.</p></section>
+          <section class="howto-block"><h4>Что создать перед запуском</h4><p>${linkGuideTerms(script.setup || defaultSetup(script.placement, script.code))}</p></section>
+          <section class="howto-block"><h4>Имена объектов</h4><p>${nameAdvice}</p></section>
+          <section class="howto-block"><h4>Что можно менять</h4><p>${changeAdvice}</p></section>
+        </div>
         <div class="code-toolbar"><span>Luau · Roblox Studio</span><button class="copy-button" data-action="copy"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.5" y="2.5" width="7.5" height="9.5" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M10.5 12.5v1H3V5h1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Скопировать код</button></div>
         <pre><code>${escapeHtml(script.code)}</code></pre>
       </div>

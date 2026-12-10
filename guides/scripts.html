@@ -25,8 +25,14 @@
           <li><span class="guide-term">Workspace</span> — детали и объекты, которые стоят на карте.</li>
           <li><span class="guide-term">ServerScriptService</span> — место для серверных правил игры.</li>
           <li><span class="guide-term">StarterPlayer → StarterPlayerScripts</span> — LocalScript, который запускается у игрока.</li>
+          <li><span class="guide-term">StarterPlayer → StarterCharacterScripts</span> — скрипт, копия которого попадает в каждого нового персонажа после появления и возрождения. Подробнее: <a href="character.html">где хранить скрипты персонажа</a>.</li>
           <li><span class="guide-term">StarterGui</span> — здесь создают экранный интерфейс игры.</li>
         </ul>
+        <h2>Путь должен совпадать с карточкой</h2>
+        <p>Путь читается слева направо по дереву Explorer. Например, StarterGui → ScreenGui → TextButton → LocalScript означает, что LocalScript должен быть дочерним объектом именно TextButton. Интерфейсные примеры разобраны в <a href="interface.html">гайде по интерфейсу</a>.</p>
+        <p>Если карточка говорит «Script внутри детали», это Workspace → нужная деталь → Script. Если говорит ServerScriptService, помести обычный Script в этот раздел, а не в Workspace и не в StarterGui.</p>
+        <h2>Имена объектов в коде</h2>
+        <p>Текст в <span class="guide-term">WaitForChild("Door")</span> — это имя объекта, которое код будет искать. Либо назови объект Door в Explorer, либо поменяй Door в коде на выбранное тобой имя. Имена часто чувствительны к заглавным буквам: Door и door — разные строки.</p>
         <h2>Пример: скрипт внутри монеты</h2>
         <ol>
           <li>Выбери монету в Explorer.</li>

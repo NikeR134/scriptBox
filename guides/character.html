@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10131c" />
+    <title>Скрипты персонажа — Scriptbox</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="guide-page">
+      <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
+      <main class="guide-content">
+        <div class="guide-eyebrow">Понятия Roblox Studio</div>
+        <h1>Куда класть скрипты персонажа</h1>
+        <p class="guide-lead">У скрипта персонажа и скрипта площадки разные места. Площадка стоит в Workspace. Настройка, которая должна повторяться у каждого персонажа, обычно лежит в StarterCharacterScripts.</p>
+
+        <h2>Настройка, которая нужна каждому персонажу</h2>
+        <ol>
+          <li>В Explorer найди StarterPlayer.</li>
+          <li>Открой StarterCharacterScripts. Если папки нет, нажми плюс у StarterPlayer и добавь StarterCharacterScripts.</li>
+          <li>Нажми плюс у StarterCharacterScripts и создай Script или LocalScript — тип указан в карточке.</li>
+          <li>Вставь код. При появлении игрока Roblox поместит копию скрипта внутрь его персонажа. После смерти и возрождения это повторится.</li>
+        </ol>
+        <pre class="guide-example">StarterPlayer
+└─ StarterCharacterScripts
+   └─ Script</pre>
+        <p>Здесь подходят примеры, которые находят Humanoid через <span class="guide-term">script.Parent:WaitForChild("Humanoid")</span>: Humanoid — стандартный объект внутри персонажа. Не создавай его вручную и не переименовывай.</p>
+
+        <h2>Клавиши и камера игрока</h2>
+        <p>LocalScript, который обрабатывает клавиатуру или камеру, обычно помещают в Explorer → StarterPlayer → StarterPlayerScripts. Этот контейнер предназначен для действий игрока в целом, а StarterCharacterScripts создаёт копию скрипта при каждом появлении персонажа.</p>
+        <pre class="guide-example">StarterPlayer
+├─ StarterPlayerScripts
+│  └─ LocalScript  ← камера, клавиши, действия игрока
+└─ StarterCharacterScripts
+   └─ Script       ← настройки каждого нового персонажа</pre>
+
+        <h2>Площадка меняет скорость или здоровье</h2>
+        <p>Если карточка говорит «Script внутри площадки», создай Part на карте и положи Script прямо внутрь него. В Explorer путь будет Workspace → Pad → Script. Можно назвать площадку по-своему: если код использует только <span class="guide-term">script.Parent</span>, имя площадки не важно.</p>
+        <p>Если скрипт ищет объект по имени, например <span class="guide-term">workspace:WaitForChild("Finish")</span>, объект на карте должен называться Finish. При переименовании измени строку Finish в коде на новое имя.</p>
+
+        <h2>Что можно менять</h2>
+        <ul>
+          <li>Число справа от <span class="guide-term">WalkSpeed =</span> задаёт скорость ходьбы.</li>
+          <li>Число справа от <span class="guide-term">JumpPower =</span> задаёт силу прыжка.</li>
+          <li>Число справа от <span class="guide-term">MaxHealth =</span> задаёт максимум здоровья.</li>
+          <li>Число внутри <span class="guide-term">task.wait(3)</span> — время ожидания в секундах.</li>
+        </ul>
+        <p class="guide-callout">Меняй только значение справа, например WalkSpeed = 16 на WalkSpeed = 24. Не переименовывай WalkSpeed, Humanoid и другие свойства Roblox.</p>
+        <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
+      </main>
+    </div>
+  </body>
+</html>
