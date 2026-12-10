@@ -349,22 +349,32 @@ end)`,
   },
   {
     id: "teleport-pad", category: "character", title: "Телепорт между двумя площадками",
-    description: "Переносит персонажа к детали Destination, когда он касается телепорта.",
-    tags: ["телепорт", "перемещение", "касание", "Destination"], placement: "Script внутри первой площадки",
-    setup: "Создай Part с именем Destination в Workspace и положи Script в телепортирующую площадку.", difficulty: "Начальный",
+    description: "Переносит игрока с первой площадки на вторую и обратно, если он наступит на площадку назначения.",
+    tags: ["телепорт", "перемещение", "касание", "TeleportA", "TeleportB"], placement: "Обычный Script внутри каждой площадки",
+    setup: "В Workspace создай две детали Part и назови их точно TeleportA и TeleportB. Положи одинаковый обычный Script внутрь каждой детали. У обеих площадок включи Anchored, CanCollide и CanTouch. Проверь в режиме Play, наступая на площадки персонажем. Скрипт ставит игрока над площадкой, чтобы он не застрял внутри неё.", difficulty: "Начальный",
     code: String.raw`local pad = script.Parent
-local destination = workspace:WaitForChild("Destination")
-local busy = {}
+pad.Anchored = true
+pad.CanCollide = true
+pad.CanTouch = true
+
+local destinationName = pad.Name == "TeleportA" and "TeleportB" or "TeleportA"
+local destination = workspace:WaitForChild(destinationName)
 
 pad.Touched:Connect(function(hit)
     local character = hit:FindFirstAncestorOfClass("Model")
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not humanoid or busy[character] then return end
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not humanoid or not root or character:GetAttribute("TeleportCooldown") then return end
 
-    busy[character] = true
-    character:PivotTo(destination.CFrame + Vector3.new(0, 3, 0))
-    task.wait(1)
-    busy[character] = nil
+    character:SetAttribute("TeleportCooldown", true)
+    root.AssemblyLinearVelocity = Vector3.zero
+    root.AssemblyAngularVelocity = Vector3.zero
+    character:PivotTo(destination.CFrame * CFrame.new(0, destination.Size.Y / 2 + 3, 0))
+    task.delay(1, function()
+        if character.Parent then
+            character:SetAttribute("TeleportCooldown", false)
+        end
+    end)
 end)`,
   },
   {
@@ -588,18 +598,63 @@ end)`,
   },
   {
     id: "random-coin", category: "gameplay", title: "Монета появляется в случайном месте",
-    description: "Перемещает монету в случайную точку внутри заданной области.",
-    tags: ["монета", "случайно", "появление", "перемещение"], placement: "Script внутри монеты",
-    setup: "Закрепи монету. Измени границы X и Z под размер своей карты.", difficulty: "Средний",
+    description: "Перемещает монету в случайное место внутри выбранной области карты.",
+    tags: ["монета", "случайно", "появление", "перемещение", "CoinArea"], placement: "Script внутри монеты",
+    setup: "В Workspace создай Part-область и назови её CoinArea. Сделай её большой, закрепи (Anchored) и поставь над картой. Можно сделать её прозрачной (Transparency = 1) и убрать столкновения (CanCollide = false). Положи монету-Part внутрь Workspace и добавь в неё обычный Script. Монета будет появляться в случайном месте над областью CoinArea.", difficulty: "Начальный",
     code: String.raw`local coin = script.Parent
+local area = workspace:WaitForChild("CoinArea")
 local random = Random.new()
+coin.Anchored = true
 
 while true do
-    local x = random:NextNumber(-40, 40)
-    local z = random:NextNumber(-40, 40)
-    coin.Position = Vector3.new(x, 5, z)
+    local x = random:NextNumber(-area.Size.X / 2, area.Size.X / 2)
+    local z = random:NextNumber(-area.Size.Z / 2, area.Size.Z / 2)
+    local localPosition = Vector3.new(x, area.Size.Y / 2 + coin.Size.Y / 2 + 0.2, z)
+    coin.CFrame = area.CFrame * CFrame.new(localPosition)
     task.wait(4)
 end`,
+  },
+  {
+    id: "coin-respawn", category: "interaction", title: "Монета возвращается после сбора",
+    description: "Монета исчезает, когда её подбирают, добавляет Coins и появляется снова через пять секунд.",
+    tags: ["монета", "подбор", "возрождение", "таймер", "Coins", "касание"], placement: "Обычный Script внутри монеты",
+    setup: "Создай одну монету-Part в Workspace. Включи Anchored, выключи CanCollide и оставь CanTouch включённым. Положи обычный Script внутрь монеты. Для счёта создай leaderstats с IntValue Coins. Время возврата меняется числом 5 в строке respawnSeconds.", difficulty: "Начальный",
+    code: String.raw`local Players = game:GetService("Players")
+local coin = script.Parent
+local respawnSeconds = 5
+local originalTransparency = coin.Transparency
+local collected = false
+
+coin.Anchored = true
+coin.CanCollide = false
+coin.CanTouch = true
+
+coin.Touched:Connect(function(hit)
+    if collected then return end
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local player = character and Players:GetPlayerFromCharacter(character)
+    if not humanoid or not player then return end
+
+    collected = true
+    coin.CanTouch = false
+    coin.Transparency = 1
+
+    local stats = player:FindFirstChild("leaderstats")
+    local coins = stats and stats:FindFirstChild("Coins")
+    if coins and coins:IsA("IntValue") then
+        coins.Value += 1
+    else
+        warn("Создай leaderstats и IntValue Coins для игрока")
+    end
+
+    task.wait(respawnSeconds)
+    if coin.Parent then
+        coin.Transparency = originalTransparency
+        coin.CanTouch = true
+        collected = false
+    end
+end)`,
   },
   {
     id: "change-light", category: "objects", title: "Мигающий свет",
