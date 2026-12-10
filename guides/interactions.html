@@ -31,8 +31,24 @@
     print("Что-то коснулось детали")
 end)</pre>
         <p class="guide-callout">Одна нога персонажа может коснуться детали несколько раз подряд. Поэтому в скриптах подбора часто есть защита, чтобы монета не засчиталась много раз.</p>
+        <h2>Кнопка щёлкает мышью — дверь меняется</h2>
+        <p>Поставь на карту одну деталь Button и одну деталь Door. Добавь ClickDetector и Script внутрь Button. Door назови именно Door и включи для неё Anchored, чтобы она не упала. Запусти Play, подойди к Button и нажми на неё мышью.</p>
+        <pre class="guide-example">Workspace
+├─ Button (Part)
+│  ├─ ClickDetector
+│  └─ Script
+└─ Door (Part)</pre>
+        <p>Этот простой пример управляет только одной деталью-дверью. Если дверь состоит из нескольких деталей, сначала собери их в Model и используй другой пример.</p>
+        <h2>Дверь открывается рядом с игроком</h2>
+        <p>Положи ProximityPrompt и Script внутрь одной детали-двери. Включи у двери Anchored. Запусти Play, подойди к двери и нажми E, когда появится подсказка. Дверь двигается в сторону; оставь там свободное место.</p>
+        <pre class="guide-example">Workspace
+└─ Door (Part)
+   ├─ ProximityPrompt
+   └─ Script</pre>
+        <p class="guide-callout">Если подсказки E нет, проверь: ProximityPrompt находится внутри Door, дверь лежит в Workspace и игра запущена кнопкой Play. Script должен быть обычным Script.</p>
         <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
       </main>
     </div>
   </body>
 </html>
+
