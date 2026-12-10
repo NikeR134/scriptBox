@@ -11,28 +11,35 @@
     <div class="guide-page">
       <header class="guide-top"><a class="guide-brand" href="../index.html">scriptbox</a><a class="guide-back" href="../index.html">← Вернуться к скриптам</a></header>
       <main class="guide-content">
-        <div class="guide-eyebrow">Понятия Roblox Studio</div>
-        <h1>Куда положить скрипт</h1>
-        <p class="guide-lead">Скрипт — это набор команд для игры. Важно положить его в подходящее место: одни команды выполняет сервер игры, другие — только компьютер конкретного игрока.</p>
-        <div class="guide-box"><span class="guide-term">Explorer</span> показывает дерево объектов игры. Перетащи скрипт на нужный объект в этом окне или щёлкни по объекту правой кнопкой и выбери Insert Object.</div>
-        <h2>Два вида скриптов</h2>
+        <div class="guide-eyebrow">Простая инструкция</div>
+        <h1>Как вставить готовый скрипт</h1>
+        <p class="guide-lead">У каждого скрипта есть своё место. На карточке оно показано путём, например: StarterGui → ScreenGui → TextButton → LocalScript. Иди по этому пути слева направо в окне Explorer.</p>
+        <div class="guide-box"><strong>Если Explorer не видно:</strong> открой вкладку View сверху в Roblox Studio и включи Explorer. Explorer — это список всех деталей и папок игры.</div>
+        <h2>Сделай по шагам</h2>
+        <ol>
+          <li>Найди карточку нужного скрипта и нажми «Подготовка и код».</li>
+          <li>Сначала создай объекты, которые перечислены в разделе «Что создать перед запуском». Для кнопки нажми плюс рядом с её родителем и выбери нужный объект.</li>
+          <li>Найди в Explorer путь из строки «Куда поместить». Названия после стрелок показывают, что должно лежать внутри чего.</li>
+          <li>Добавь скрипт указанного типа: Script или LocalScript. Они разные, поэтому не заменяй один другим.</li>
+          <li>Открой скрипт двойным щелчком. Удали примерный текст Roblox, вставь готовый код и нажми Play сверху.</li>
+        </ol>
+        <h2>Какой скрипт выбрать</h2>
         <ul>
-          <li><span class="guide-term">Script</span> выполняется на сервере. Им обычно собирают монеты, меняют здоровье, открывают двери и создают общий счёт.</li>
-          <li><span class="guide-term">LocalScript</span> выполняется для одного игрока. Он подходит для кнопок на экране, камеры и нажатий клавиш.</li>
+          <li><span class="guide-term">Script</span> — обычно управляет общими правилами: монетами, дверями и здоровьем.</li>
+          <li><span class="guide-term">LocalScript</span> — обычно управляет экраном, кнопками, камерой и клавишами одного игрока.</li>
         </ul>
-        <h2>Частые места</h2>
+        <h2>Что означают места</h2>
         <ul>
-          <li><span class="guide-term">Workspace</span> — детали и объекты, которые стоят на карте.</li>
-          <li><span class="guide-term">ServerScriptService</span> — место для серверных правил игры.</li>
-          <li><span class="guide-term">StarterPlayer → StarterPlayerScripts</span> — LocalScript, который запускается у игрока.</li>
-          <li><span class="guide-term">StarterPlayer → StarterCharacterScripts</span> — скрипт, копия которого попадает в каждого нового персонажа после появления и возрождения. Подробнее: <a href="character.html">где хранить скрипты персонажа</a>.</li>
-          <li><span class="guide-term">StarterGui</span> — здесь создают экранный интерфейс игры.</li>
+          <li><span class="guide-term">Workspace</span> — сама карта: здесь стоят монеты, двери и платформы.</li>
+          <li><span class="guide-term">ServerScriptService</span> — место для главных правил, которые работают для всех игроков.</li>
+          <li><span class="guide-term">StarterPlayer → StarterPlayerScripts</span> — место для клавиш и камеры игрока.</li>
+          <li><span class="guide-term">StarterPlayer → StarterCharacterScripts</span> — сюда кладут скрипты, которые должны запускаться вместе с каждым новым персонажем. Подробнее: <a href="character.html">скрипты персонажа</a>.</li>
+          <li><span class="guide-term">StarterGui</span> — заготовка для кнопок и надписей на экране игрока.</li>
         </ul>
-        <h2>Путь должен совпадать с карточкой</h2>
-        <p>Путь читается слева направо по дереву Explorer. Например, StarterGui → ScreenGui → TextButton → LocalScript означает, что LocalScript должен быть дочерним объектом именно TextButton. Интерфейсные примеры разобраны в <a href="interface.html">гайде по интерфейсу</a>.</p>
-        <p>Если карточка говорит «Script внутри детали», это Workspace → нужная деталь → Script. Если говорит ServerScriptService, помести обычный Script в этот раздел, а не в Workspace и не в StarterGui.</p>
-        <h2>Имена объектов в коде</h2>
-        <p>Текст в <span class="guide-term">WaitForChild("Door")</span> — это имя объекта, которое код будет искать. Либо назови объект Door в Explorer, либо поменяй Door в коде на выбранное тобой имя. Имена часто чувствительны к заглавным буквам: Door и door — разные строки.</p>
+        <h2>Если нужно переименовать деталь</h2>
+        <p>Например, код ищет деталь по имени <span class="guide-term">Door</span>. Тогда в Explorer назови её Door. Если хочешь другое имя, например Gate, поменяй Door на Gate и в Explorer, и в коде. Большие и маленькие буквы должны совпадать.</p>
+        <p>Если в коде есть <span class="guide-term">script.Parent</span>, это значит «объект, внутри которого лежит скрипт». Например, если Script лежит в монете, script.Parent — это монета. Саму монету можно назвать как угодно.</p>
+        <p class="guide-callout">Если пример не работает, проверь: тот ли тип скрипта добавлен, лежит ли он в правильном месте, совпадают ли имена объектов, и включено ли Play. Ошибки можно посмотреть в окне Output: открой View → Output. Гайды: <a href="interface.html">интерфейс</a>, <a href="character.html">персонаж</a>.</p>
         <h2>Пример: скрипт внутри монеты</h2>
         <ol>
           <li>Выбери монету в Explorer.</li>
@@ -40,9 +47,9 @@
           <li>Найди <span class="guide-term">Script</span> в списке и добавь его внутрь монеты.</li>
           <li>Открой Script, удали текст-пример и вставь код из каталога.</li>
         </ol>
-        <p class="guide-callout">Если код не запускается, сначала проверь тип скрипта и место, куда ты его положил. В карточке каталога это место написано внизу.</p>
         <footer class="guide-footer">Scriptbox · простые подсказки для Roblox Studio</footer>
       </main>
     </div>
   </body>
 </html>
+
