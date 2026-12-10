@@ -39,7 +39,7 @@ end)`,
     id: "jump-pad", category: "character", title: "Площадка подбрасывает вверх",
     description: "Пружинная площадка на время даёт персонажу более высокий прыжок.",
     tags: ["прыжок", "JumpPower", "пружина", "касание"], placement: "Script внутри площадки",
-    setup: "Создай Part и добавь в него обычный Script. В примере меняется JumpPower.", difficulty: "Начальный",
+    setup: "Создай Part на карте, поставь Anchored = true и CanTouch = true. Положи обычный Script внутрь площадки. Скрипт временно включает UseJumpPower, поднимает силу прыжка до 90, а через 2 секунды возвращает прежние настройки.", difficulty: "Начальный",
     code: String.raw`local pad = script.Parent
 local busy = {}
 
@@ -49,12 +49,15 @@ pad.Touched:Connect(function(hit)
     if not humanoid or busy[character] then return end
 
     busy[character] = true
+    local oldUseJumpPower = humanoid.UseJumpPower
     local oldPower = humanoid.JumpPower
+    humanoid.UseJumpPower = true
     humanoid.JumpPower = 90
     task.wait(2)
 
     if humanoid.Parent then
         humanoid.JumpPower = oldPower
+        humanoid.UseJumpPower = oldUseJumpPower
     end
     busy[character] = nil
 end)`,
@@ -779,8 +782,43 @@ scripts.push(
   addScript("extra-05", "character", "Площадка лечит полностью", "Восстанавливает всё здоровье после касания площадки.", ["лечение", "здоровье", "касание"], `local pad = script.Parent\npad.Touched:Connect(function(hit)\n local model = hit:FindFirstAncestorOfClass("Model")\n local h = model and model:FindFirstChildOfClass("Humanoid")\n if h then h.Health = h.MaxHealth end\nend)`),
   addScript("extra-06", "character", "Заморозить персонажа на секунду", "На мгновение останавливает игрока, коснувшегося детали.", ["заморозка", "скорость", "касание"], `local pad = script.Parent\npad.Touched:Connect(function(hit)\n local model = hit:FindFirstAncestorOfClass("Model")\n local h = model and model:FindFirstChildOfClass("Humanoid")\n if not h then return end\n local old = h.WalkSpeed\n h.WalkSpeed = 0\n task.wait(1)\n if h.Parent then h.WalkSpeed = old end\nend)`),
   addScript("extra-07", "character", "Сбросить скорость при появлении", "Каждый новый персонаж начинает с заданной скоростью.", ["скорость", "персонаж", "появление"], `local Players = game:GetService("Players")\nPlayers.PlayerAdded:Connect(function(player)\n player.CharacterAdded:Connect(function(character)\n  character:WaitForChild("Humanoid").WalkSpeed = 16\n end)\nend)`, "Script в ServerScriptService"),
-  addScript("extra-08", "character", "Увеличить высоту прыжка", "При появлении персонажа задаёт более высокий прыжок.", ["прыжок", "JumpPower", "персонаж"], `local humanoid = script.Parent:WaitForChild("Humanoid")\nhumanoid.UseJumpPower = true\nhumanoid.JumpPower = 70`, "Script в StarterCharacterScripts"),
-  addScript("extra-09", "character", "Площадка включает высокий прыжок", "Касание временно увеличивает JumpPower.", ["прыжок", "площадка", "касание"], `local pad = script.Parent\nlocal busy = {}\npad.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if not h or busy[m] then return end\n busy[m] = true\n local old = h.JumpPower\n h.JumpPower = 90\n task.wait(2)\n if h.Parent then h.JumpPower = old end\n busy[m] = nil\nend)`),
+  addScript("extra-08", "character", "Увеличить высоту прыжка", "Задаёт высокий прыжок каждому игроку при появлении и после возрождения.", ["прыжок", "JumpPower", "персонаж"], `local Players = game:GetService("Players")
+
+local function setJump(character)
+    local humanoid = character:WaitForChild("Humanoid")
+    humanoid.UseJumpPower = true
+    humanoid.JumpPower = 70
+end
+
+local function watchPlayer(player)
+    player.CharacterAdded:Connect(setJump)
+    if player.Character then
+        setJump(player.Character)
+    end
+end
+
+Players.PlayerAdded:Connect(watchPlayer)
+for _, player in Players:GetPlayers() do
+    watchPlayer(player)
+end`, "Script в ServerScriptService", "В Explorer открой ServerScriptService и добавь обычный Script. Число 70 в строке JumpPower задаёт силу прыжка. Для стандартного прыжка Roblox используй меньшее значение, например 50."),
+  addScript("extra-09", "character", "Площадка включает высокий прыжок", "Касание временно включает JumpPower и повышает прыжок на две секунды.", ["прыжок", "площадка", "касание"], `local pad = script.Parent
+local busy = {}
+pad.Touched:Connect(function(hit)
+ local m = hit:FindFirstAncestorOfClass("Model")
+ local h = m and m:FindFirstChildOfClass("Humanoid")
+ if not h or busy[m] then return end
+ busy[m] = true
+ local oldUseJumpPower = h.UseJumpPower
+ local oldPower = h.JumpPower
+ h.UseJumpPower = true
+ h.JumpPower = 90
+ task.wait(2)
+ if h.Parent then
+  h.JumpPower = oldPower
+  h.UseJumpPower = oldUseJumpPower
+ end
+ busy[m] = nil
+end)`, "Script внутри площадки"),
   addScript("extra-10", "character", "Вернуть камеру на персонажа", "Локальный скрипт снова направляет камеру на своего персонажа.", ["камера", "персонаж", "LocalScript"], `local player = game:GetService("Players").LocalPlayer\nlocal camera = workspace.CurrentCamera\nlocal function setCharacter(character)\n camera.CameraSubject = character:WaitForChild("Humanoid")\nend\nplayer.CharacterAdded:Connect(setCharacter)\nif player.Character then setCharacter(player.Character) end`, "LocalScript в StarterPlayerScripts"),
   addScript("extra-11", "character", "Сообщить, когда игрок появился", "Пишет имя игрока в Output после появления персонажа.", ["игрок", "появление", "Output"], `local Players = game:GetService("Players")\nPlayers.PlayerAdded:Connect(function(player)\n player.CharacterAdded:Connect(function()\n  print(player.Name .. " появился")\n end)\nend)`, "Script в ServerScriptService"),
   addScript("extra-12", "character", "Площадка меняет скорость на 20", "Настраивает темп персонажа при касании.", ["WalkSpeed", "скорость", "касание"], `script.Parent.Touched:Connect(function(hit)\n local m = hit:FindFirstAncestorOfClass("Model")\n local h = m and m:FindFirstChildOfClass("Humanoid")\n if h then h.WalkSpeed = 20 end\nend)`),
@@ -800,7 +838,25 @@ scripts.push(
   addScript("extra-26", "objects", "Менять яркость света", "Постепенно меняет яркость PointLight.", ["свет", "яркость", "PointLight"], `local light = script.Parent:WaitForChild("PointLight")\nwhile true do\n light.Brightness = 1\n task.wait(1)\n light.Brightness = 5\n task.wait(1)\nend`),
   addScript("extra-27", "objects", "Переместить объект в точку", "Ставит деталь в заданные координаты карты.", ["Position", "переместить", "объект"], `local part = script.Parent\npart.Position = Vector3.new(0, 10, 0)`),
   addScript("extra-28", "objects", "Повернуть деталь на 90 градусов", "Поворачивает объект вокруг вертикальной оси.", ["поворот", "CFrame", "объект"], `local part = script.Parent\npart.CFrame = part.CFrame * CFrame.Angles(0, math.rad(90), 0)`),
-  addScript("extra-29", "ui", "Показать здоровье персонажа", "Показывает текущее здоровье в TextLabel и обновляет его при изменении.", ["здоровье", "интерфейс", "TextLabel"], `local player = game:GetService("Players").LocalPlayer\nlocal label = script.Parent\nlocal function watch(character)\n local h = character:WaitForChild("Humanoid")\n local function update() label.Text = "HP: " .. math.floor(h.Health) end\n update()\n h.HealthChanged:Connect(update)\nend\nplayer.CharacterAdded:Connect(watch)\nif player.Character then watch(player.Character) end`, "LocalScript в TextLabel"),
+  addScript("extra-29", "ui", "Показать здоровье персонажа", "Показывает текущее здоровье в TextLabel и обновляет его после урона, лечения и возрождения.", ["здоровье", "интерфейс", "TextLabel"], `local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local label = script.Parent
+
+local function watch(character)
+    local humanoid = character:WaitForChild("Humanoid")
+    local function update()
+        label.Text = "Здоровье: " .. math.ceil(humanoid.Health) .. " / " .. math.ceil(humanoid.MaxHealth)
+    end
+
+    humanoid.HealthChanged:Connect(update)
+    humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(update)
+    update()
+end
+
+player.CharacterAdded:Connect(watch)
+if player.Character then
+    watch(player.Character)
+end`, "LocalScript внутри TextLabel", "В StarterGui создай ScreenGui > TextLabel > LocalScript. Положи LocalScript прямо внутрь TextLabel; задай надписи размер и расположение. Имя TextLabel менять можно: скрипт обращается к нему через script.Parent."),
   addScript("extra-30", "ui", "Скрыть панель кнопкой", "Кнопка прячет или показывает Frame.", ["интерфейс", "кнопка", "Frame", "Visible"], `local button = script.Parent\nlocal panel = button.Parent:WaitForChild("Frame")\nbutton.Activated:Connect(function()\n panel.Visible = not panel.Visible\nend)`, "LocalScript в TextButton"),
   addScript("extra-31", "ui", "Закрыть окно интерфейса", "Скрывает родительский Frame после нажатия кнопки.", ["интерфейс", "закрыть", "кнопка"], `local button = script.Parent\nbutton.Activated:Connect(function()\n button.Parent.Visible = false\nend)`, "LocalScript в TextButton"),
   addScript("extra-32", "ui", "Кнопка меняет надпись", "Меняет текст кнопки при нажатии.", ["UI", "кнопка", "текст"], `local button = script.Parent\nbutton.Activated:Connect(function()\n button.Text = "Нажато!"\nend)`, "LocalScript в TextButton"),
@@ -930,21 +986,35 @@ scripts.push(
 );
 
 scripts.push(
-  addScript("ui-health-bar", "ui", "Показать полоску здоровья", "Создаёт полоску, которая уменьшается при получении урона и растёт при лечении персонажа.", ["интерфейс", "здоровье", "полоска", "Humanoid", "Health"], String.raw`local Players = game:GetService("Players")
+  addScript("ui-health-bar", "ui", "Показать полоску здоровья", "Показывает здоровье цветной полоской и обновляет её после урона, лечения и возрождения.", ["интерфейс", "здоровье", "полоска", "Humanoid", "Health"], String.raw`local Players = game:GetService("Players")
 local player = Players.LocalPlayer
-local fill = script.Parent:WaitForChild("Fill")
+local healthBar = script.Parent
+local fill = healthBar:WaitForChild("Fill")
+local healthConnection
+local maxHealthConnection
+
 local function watch(character)
+    if healthConnection then healthConnection:Disconnect() end
+    if maxHealthConnection then maxHealthConnection:Disconnect() end
+
     local humanoid = character:WaitForChild("Humanoid")
     local function update()
-        local ratio = humanoid.Health / humanoid.MaxHealth
+        local ratio = 0
+        if humanoid.MaxHealth > 0 then
+            ratio = humanoid.Health / humanoid.MaxHealth
+        end
         fill.Size = UDim2.new(math.clamp(ratio, 0, 1), 0, 1, 0)
     end
-    humanoid.HealthChanged:Connect(update)
-    humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(update)
+
+    healthConnection = humanoid.HealthChanged:Connect(update)
+    maxHealthConnection = humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(update)
     update()
 end
+
 player.CharacterAdded:Connect(watch)
-if player.Character then watch(player.Character) end`, "LocalScript внутри ScreenGui", "Создай Frame с именем HealthBar, а внутри него Frame Fill. Для Fill поставь AnchorPoint = (0, 0), Position = (0, 0), Size = (1, 0, 1, 0). Положи LocalScript внутрь HealthBar."),
+if player.Character then
+    watch(player.Character)
+end`, "LocalScript внутри Frame HealthBar", "Создай дерево StarterGui > HealthGui (ScreenGui) > HealthBar (Frame). Внутри HealthBar создай дочерний Frame с именем Fill и положи LocalScript тоже прямо в HealthBar, рядом с Fill. У Fill поставь Position = (0, 0, 0, 0), Size = (1, 0, 1, 0), AnchorPoint = (0, 0), BorderSizePixel = 0 и яркий BackgroundColor3. У HealthBar включи ClipsDescendants, выбери Size и Position. Код меняет ширину Fill; имя Fill должно совпадать, имя HealthBar можно сменить, потому что скрипт использует script.Parent."),
   addScript("ui-pause-menu", "ui", "Открыть меню паузы", "Клавиша Escape показывает меню паузы, а кнопка продолжения закрывает его.", ["интерфейс", "пауза", "Escape", "UserInputService", "меню"], String.raw`local UserInputService = game:GetService("UserInputService")
 local gui = script.Parent
 local panel = gui:WaitForChild("PausePanel")
