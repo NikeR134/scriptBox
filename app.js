@@ -1887,7 +1887,7 @@ function referencedNames(code) {
 
 function editableLines(code) {
   const pattern = /\b(?:WalkSpeed|JumpPower|MaxHealth|Health|Transparency|Brightness|Volume|Rate|Lifetime|Position|Size|Color|Text|Image|Value|Enabled|task\.wait|Vector3\.new|Color3\.fromRGB|TweenInfo\.new|math\.random)\b/;
-  return code.split("\n").map((line) => line.trim()).filter((line) => line && pattern.test(line) && /=|\(/.test(line)).slice(0, 4);
+  return code.split("\n").map((line) => line.trim()).filter((line) => line && !/\bfunction\b/.test(line) && pattern.test(line) && /=|\(/.test(line)).slice(0, 4);
 }
 
 function scriptCard(script) {

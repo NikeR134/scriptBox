@@ -134,6 +134,7 @@ h2 { margin: 0; font-size: 22px; letter-spacing: -.7px; font-weight: 700; }
 .copy-button svg { width: 13px; height: 13px; }
 .code-panel pre { max-height: 320px; margin: 0; padding: 12px 17px 18px; overflow: auto; color: #d9deec; font: 10px/1.75 var(--mono); tab-size: 4; }
 .code-panel code { white-space: pre; }
+.code-panel .howto-block code { white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
 .empty-state { padding: 64px 20px; border: 1px dashed #353a4a; border-radius: 12px; text-align: center; }
 .empty-state[hidden] { display: none; }
 .empty-icon { color: #8b81cc; font-size: 35px; }.empty-state h3 { margin: 8px 0; font-size: 17px; }.empty-state p { margin: 0 0 18px; color: var(--muted); font-size: 11px; }
