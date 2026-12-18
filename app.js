@@ -1950,6 +1950,31 @@ buy.OnServerEvent:Connect(function(player, skinName)
 end)`, "Script в ServerScriptService", "Создай RemoteEvent BuySkin в ReplicatedStorage, Coins в leaderstats и включи API Services для сохранения. Кнопка клиента должна вызывать BuySkin:FireServer(имяСкина); никогда не передавай цену с клиента."),
 );
 
+scripts.push(
+  addScript("character-remove-corpse", "character", "Убрать тело игрока после смерти", "Удаляет персонажа через несколько секунд после смерти, чтобы тела не оставались на карте.", ["персонаж", "смерть", "тело", "труп", "убрать", "Debris"], "Script в ServerScriptService", String.raw`local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
+local CLEANUP_DELAY = 3
+
+local function watchCharacter(character)
+    local humanoid = character:WaitForChild("Humanoid")
+    humanoid.Died:Connect(function()
+        Debris:AddItem(character, CLEANUP_DELAY)
+    end)
+end
+
+local function watchPlayer(player)
+    player.CharacterAdded:Connect(watchCharacter)
+    if player.Character then
+        watchCharacter(player.Character)
+    end
+end
+
+Players.PlayerAdded:Connect(watchPlayer)
+for _, player in ipairs(Players:GetPlayers()) do
+    watchPlayer(player)
+end`, "Explorer: ServerScriptService > Script. Добавь обычный Script в ServerScriptService — он будет убирать тела всех игроков. При смерти Roblox удалит персонажа через 3 секунды. Чтобы изменить время, поменяй число 3 в CLEANUP_DELAY."),
+);
+
 const scriptConnections = {
   "progress-skill-unlock": ["progress-skill-button"],
   "progress-skill-button": ["progress-skill-unlock"],
@@ -2076,19 +2101,19 @@ function scriptCard(script) {
   return `
     <article class="script-card" id="script-${script.id}" data-script-id="${script.id}">
       <div class="card-body">
-        <div class="card-meta"><span class="category-tag">${category.name}</span><span class="difficulty">${script.difficulty}</span></div>
+        <div class="card-meta"><span class="category-tag">${category.name}</span></div>
         <h3>${script.title}</h3>
         <p class="card-description">${linkGuideTerms(script.description)}</p>
         ${related.length ? `<div class="related-scripts"><span>Связано:</span> ${related.map((item) => `<a href="#script-${item.id}" data-related-id="${item.id}">${item.title}</a>`).join(" · ")}</div>` : ""}
-        <div class="tag-list">${script.tags.map((tag) => `<button class="tag" data-tag="${tag}" title="Искать: ${tag}">${tag}</button>`).join("")}</div>
+        <div class="tag-list">${script.tags.slice(0, 3).map((tag) => `<button class="tag" data-tag="${tag}" title="Искать: ${tag}">${tag}</button>`).join("")}</div>
       </div>
       <div class="card-footer">
-        <span class="placement" title="${escapeHtml(script.placement)}"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5h6l4 4v7H3z" stroke="currentColor" stroke-width="1.2"/><path d="M9 2.5v4h4M5.5 9h5M5.5 11.5h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span><b>Куда:</b> ${linkGuideTerms(exactPlacement(script))}</span></span>
-        <button class="expand-button" data-action="toggle" aria-expanded="false"><span>Подготовка и код</span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="expand-button" data-action="toggle" aria-expanded="false"><span>Код и инструкция</span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="code-panel">
+        ${related.length ? `<div class="related-scripts"><span>Связанные примеры</span> ${related.map((item) => `<a href="#script-${item.id}" data-related-id="${item.id}">${item.title}</a>`).join(" · ")}</div>` : ""}
         <div class="code-help">
-          <section class="howto-block"><h4>Куда поместить</h4><p>${linkGuideTerms(exactPlacement(script))}</p><p class="howto-original">В карточке также указано: ${linkGuideTerms(script.placement)}.</p></section>
+          <section class="howto-block"><h4>Куда поместить</h4><p>${linkGuideTerms(exactPlacement(script))}</p></section>
           <section class="howto-block"><h4>Что создать перед запуском</h4><p>${linkGuideTerms(script.setup || defaultSetup(script.placement, script.code))}</p></section>
           <section class="howto-block"><h4>Имена объектов</h4><p>${nameAdvice}</p></section>
           <section class="howto-block"><h4>Что можно менять</h4><p>${changeAdvice}</p></section>
@@ -2153,14 +2178,6 @@ nav.addEventListener("click", (event) => {
 });
 
 searchInput.addEventListener("input", render);
-document.querySelector(".search-hint").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-query]");
-  if (!button) return;
-  searchInput.value = button.dataset.query;
-  render();
-  searchInput.focus();
-  document.querySelector("#catalog").scrollIntoView({ behavior: "smooth", block: "start" });
-});
 
 grid.addEventListener("click", (event) => {
   const related = event.target.closest("[data-related-id]");
@@ -2190,7 +2207,7 @@ grid.addEventListener("click", (event) => {
     const card = action.closest(".script-card");
     const expanded = card.classList.toggle("expanded");
     action.setAttribute("aria-expanded", String(expanded));
-    action.querySelector("span").textContent = expanded ? "Скрыть код" : "Показать код";
+    action.querySelector("span").textContent = expanded ? "Свернуть" : "Код и инструкция";
   }
 });
 
